@@ -432,11 +432,11 @@ function serialization(l: NetworkLink) {
             <button class="button secondary" :disabled="busy || !canAddLink" @click="addLink(); tab = 'links'; inspectorVisible = true"><Cable :size="14" /> Add link</button>
           </div>
           <h4>Sites · {{ infra.sites.length }}</h4>
-          <button v-for="s in infra.sites" :key="s.id" class="deployment-resource-item" :class="{ active: tab === 'sites' && selectedSite === s.id }" @click="editSite(s.id)"><MapPin :size="13" /><span>{{ s.name }}</span></button>
+          <button data-readonly-action v-for="s in infra.sites" :key="s.id" class="deployment-resource-item" :class="{ active: tab === 'sites' && selectedSite === s.id }" @click="editSite(s.id)"><MapPin :size="13" /><span>{{ s.name }}</span></button>
           <h4>Hosts · {{ infra.hosts.length }}</h4>
-          <button v-for="h in infra.hosts" :key="h.id" class="deployment-resource-item" :class="{ active: tab === 'hosts' && selectedHost === h.id }" @click="editHost(h.id)"><Cpu :size="13" /><span>{{ h.name }}<small>{{ h.tier }}</small></span></button>
+          <button data-readonly-action v-for="h in infra.hosts" :key="h.id" class="deployment-resource-item" :class="{ active: tab === 'hosts' && selectedHost === h.id }" @click="editHost(h.id)"><Cpu :size="13" /><span>{{ h.name }}<small>{{ h.tier }}</small></span></button>
           <h4>Links · {{ infra.links.length }}</h4>
-          <button v-for="l in infra.links" :key="l.id" class="deployment-resource-item" :class="{ active: tab === 'links' && selectedLink === l.id }" @click="editLink(l.id)"><Cable :size="13" /><span>{{ hostName(l.sourceHostId) }} ↔ {{ hostName(l.targetHostId) }}</span></button>
+          <button data-readonly-action v-for="l in infra.links" :key="l.id" class="deployment-resource-item" :class="{ active: tab === 'links' && selectedLink === l.id }" @click="editLink(l.id)"><Cable :size="13" /><span>{{ hostName(l.sourceHostId) }} ↔ {{ hostName(l.targetHostId) }}</span></button>
         </aside>
       <div class="deployment-topology">
         <div class="deployment-map-toolbar">

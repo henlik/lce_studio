@@ -170,3 +170,83 @@ func TestReplayDifferenceBoundsAndJSONPointers(t *testing.T) {
 		t.Fatal("missing result not located", diff)
 	}
 }
+
+func TestUnifiedWorkflowReplayKeepsBothTraceGenerationsWithoutCatalog(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(testutil.DatabaseURL(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	pack, err := s.InstallM1Example(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, err := s.ExecuteSystemScenario(ctx, "workflow-current", pack.Design, pack.Scenarios[0].Scenario)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if current.Plan.EngineVersion != systemrun.UnifiedVersion || current.Report.EngineVersion != "system-scenario-5" {
+		t.Fatal("current execution did not identify per-transition evidence", current.Plan.EngineVersion, current.Report.EngineVersion)
+	}
+	decision := func(report systemrun.Report) *systemrun.WorkflowEvidence {
+		for _, event := range report.Events {
+			if event.Workflow != nil && event.Workflow.Step != nil && event.Workflow.Step.NodeID == "validate" {
+				return event.Workflow
+			}
+		}
+		t.Fatal("missing validation transition")
+		return nil
+	}
+	newDecision := decision(current.Report)
+	if newDecision.CurrentNode != "reserve" || newDecision.Status != "running" || newDecision.Task != nil || newDecision.Outcome != "" || *newDecision.Variables["remaining"].Integer != 0 {
+		t.Fatalf("current report revealed facts from a later transition: %+v", newDecision)
+	}
+	// Simulate a genuinely persisted historical snapshot: exact old plan label,
+	// old renderer/report and hashes, rather than merely relabeling a new report.
+	legacy := m1Copy(current)
+	legacy.ID = "workflow-historical"
+	legacy.Plan.EngineVersion = systemrun.LegacyUnifiedVersion
+	legacy.Report, err = systemrun.RunScenarioLegacy(ctx, legacy.Plan, *legacy.Scenario)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy.PlanHash, legacy.ReportHash = executionHash(legacy.Plan), executionHash(legacy.Report)
+	oldDecision := decision(legacy.Report)
+	if legacy.Report.EngineVersion != "system-scenario-4" || oldDecision.CurrentNode != "handoff" || oldDecision.Task == nil || *oldDecision.Variables["remaining"].Integer != 3 {
+		t.Fatal("historical fixture no longer represents end-of-drain metadata", oldDecision)
+	}
+	body, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.db.ExecContext(ctx, `INSERT INTO system_executions(id,system_id,created_at,body) VALUES($1,$2,$3,$4)`, legacy.ID, legacy.Design.ID, legacy.CreatedAt, string(body)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.db.ExecContext(ctx, "DELETE FROM component_definitions; DELETE FROM workflow_packages; DELETE FROM delivery_models; DELETE FROM state_machines; DELETE FROM component_packages; DELETE FROM data_contracts"); err != nil {
+		t.Fatal(err)
+	}
+	for _, source := range []SystemExecution{current, legacy} {
+		t.Run(source.Plan.EngineVersion, func(t *testing.T) {
+			replayed, err := s.ReplaySystemExecution(ctx, "proof-"+source.ID, source.ID)
+			if err != nil || replayed.Status != "matched" || replayed.Report == nil || !reflect.DeepEqual(*replayed.Report, source.Report) || replayed.RecordedReportHash != replayed.ReplayedReportHash {
+				t.Fatalf("frozen generation did not replay without catalog: %+v %v", replayed, err)
+			}
+			loaded, err := s.SystemExecution(ctx, source.ID)
+			if err != nil || !reflect.DeepEqual(loaded, source) {
+				t.Fatal("verification rewrote original evidence", err)
+			}
+		})
+	}
+	// Consistent hashes do not authorize using a newer report renderer with an
+	// old plan, or substituting an unknown engine for either known generation.
+	for _, engine := range []string{systemrun.LegacyUnifiedVersion, "system-dataflow-999"} {
+		mixed := m1Copy(current)
+		mixed.Plan.EngineVersion = engine
+		mixed.PlanHash = executionHash(mixed.Plan)
+		proof, err := verifyExecution(ctx, mixed, mixed.ID)
+		if err != nil || proof.Status != "unverified" || proof.Report != nil {
+			t.Fatal("unsupported generation pairing executed", engine, proof, err)
+		}
+	}
+}

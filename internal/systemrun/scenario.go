@@ -21,7 +21,10 @@ type StateCall struct {
 
 func ScenarioEngineVersion(plan Plan, scenario Scenario) string {
 	if len(plan.Workflows) > 0 {
-		return "system-scenario-4"
+		if plan.EngineVersion == LegacyUnifiedVersion {
+			return "system-scenario-4"
+		}
+		return "system-scenario-5"
 	}
 	if len(plan.Channels) > 0 {
 		return "system-scenario-3"
@@ -91,6 +94,15 @@ type scenarioRuntime struct {
 
 // RunScenario orders whole-graph invocations and explicit owner restarts. It
 // explores one declared interleaving, not all concurrent schedules.
+// RunScenarioLegacy preserves the historical unified workflow trace metadata for
+// replaying snapshots produced before per-transition snapshots were introduced.
+func RunScenarioLegacy(ctx context.Context, plan Plan, scenario Scenario) (Report, error) {
+	if len(plan.Workflows) > 0 {
+		plan.EngineVersion = LegacyUnifiedVersion
+	}
+	return RunScenario(ctx, plan, scenario)
+}
+
 func RunScenario(ctx context.Context, original Plan, scenario Scenario) (Report, error) {
 	fail := func(path, message string) (Report, error) {
 		return Report{}, &Invalid{Issues: []model.ValidationIssue{{Path: path, Message: message}}}
@@ -111,6 +123,9 @@ func RunScenario(ctx context.Context, original Plan, scenario Scenario) (Report,
 	plan, err := PrepareUnified(original.Tasks, original.Links, original.Channels, original.Workflows)
 	if err != nil {
 		return Report{}, err
+	}
+	if len(plan.Workflows) > 0 && original.EngineVersion == LegacyUnifiedVersion {
+		plan.EngineVersion = LegacyUnifiedVersion
 	}
 	runtime := &scenarioRuntime{workflows: map[string]*runningWorkflow{}, sessions: map[string]*state.Session{}, budget: &state.Budget{}}
 	tasks := map[string]Task{}
@@ -218,7 +233,7 @@ func RunScenario(ctx context.Context, original Plan, scenario Scenario) (Report,
 	}
 	report := Report{EngineVersion: "system-scenario-1", Mode: "shared-scenario", Events: []Event{}, Results: []TaskResult{}, Scenario: &ScenarioOutcome{Assertions: []ScenarioAssertion{}, Final: []FinalState{}}, Limitations: []string{"One explicitly ordered interleaving; no exhaustive race detection or parallel timing.", "State persists between steps within this run only. Each state aspect still exposes one command; invocations may repeat it.", "Lost replies and missing receipts block downstream transfers; independent branches may still execute. Effects are intents, not deliveries.", "Scenario expectations are checked independently; system contract claims, live providers and deployment are not evaluated."}}
 	report.EngineVersion = ScenarioEngineVersion(plan, scenario)
-	if report.EngineVersion == "system-scenario-2" || report.EngineVersion == "system-scenario-3" || report.EngineVersion == "system-scenario-4" {
+	if report.EngineVersion == "system-scenario-2" || report.EngineVersion == "system-scenario-3" || report.EngineVersion == "system-scenario-4" || report.EngineVersion == "system-scenario-5" {
 		report.Limitations[1] = "State persists between steps within this run only. Graph invocations use each owner's selected entry; explicit owner commands share its revision and receipt history without invoking graph links."
 	}
 	if len(plan.Channels) > 0 {

@@ -11,7 +11,7 @@ import (
 )
 
 func TestSystemValidationAndStorageUnavailable(t *testing.T) {
-	s := New(nil, "")
+	s := testServer(t)
 	design := system.ReceptionExample()
 	if w := req(t, s, "GET", "/api/systems/example", nil); w.Code != 200 {
 		t.Fatalf("example: %d %s", w.Code, w.Body.String())
@@ -26,7 +26,7 @@ func TestSystemValidationAndStorageUnavailable(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &validation); err != nil || validation.Valid {
 		t.Fatalf("unknown claim accepted: %s", w.Body.String())
 	}
-	if w := req(t, s, "POST", "/api/systems/conformance", map[string]any{"design": system.ReceptionExample()}); w.Code != 503 {
+	if w := req(t, New(nil, ""), "POST", "/api/systems/conformance", map[string]any{"design": system.ReceptionExample()}); w.Code != 503 {
 		t.Fatalf("missing storage simulated success: %d %s", w.Code, w.Body.String())
 	}
 	if w := req(t, s, "POST", "/api/systems/conformance", map[string]any{"design": system.ReceptionExample(), "databaseUrl": "postgres://untrusted"}); w.Code != 400 {

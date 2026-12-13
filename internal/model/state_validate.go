@@ -50,6 +50,9 @@ func ValidateStateValues(values map[string]TypedValue, contracts []DataContractL
 
 func stateMachineBounds(m StateMachine) []ValidationIssue {
 	issues := []ValidationIssue{}
+	if m.EvaluationProfile != "" && m.EvaluationProfile != "collections" {
+		issues = append(issues, ValidationIssue{"evaluationProfile", "State evaluation profile must be empty or collections."})
+	}
 	if m.DataContracts == nil || len(m.DataContracts) > 8 {
 		issues = append(issues, ValidationIssue{"dataContracts", "A nonnull array of at most 8 local data locks is required."})
 	}

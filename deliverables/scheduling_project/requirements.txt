@@ -1,0 +1,5 @@
+# Optional notebook environment only. The scheduler, CLI, tests and SVG writer
+# use Python's standard library and need none of these packages.
+jupyterlab>=3,<5
+nbclient>=0.7,<1
+ipykernel>=6,<7

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { authenticatedFetch as fetch } from './auth-client.mjs';
 // Real HTTP acceptance cases with analytical references independent of engine
 // implementation. Use a disposable database: immutable runs/catalog records stay.
 import assert from 'node:assert/strict';

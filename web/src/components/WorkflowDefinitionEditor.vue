@@ -307,10 +307,10 @@ function inspectNode(n: WorkflowNode) {
       :class="{ 'wf-no-tree': !treeOpen, 'wf-no-inspector': !inspectorOpen }"
     >
       <aside v-show="treeOpen" class="wf-tree">
-        <button :class="{ active: !selected }" @click="selected = ''">
+        <button data-readonly-action :class="{ active: !selected }" @click="selected = ''">
           {{ workflow.name || "Workflow root"
           }}<small>ROOT · {{ workflow.nodes.length }} steps</small></button
-        ><button v-for="group in !stage && hasStages && !showFullMap ? workflowStages(workflow) : []" :key="group.path" @click="stage = group.path">{{ group.name }}<small>{{ group.nodes.length }} steps · open stage</small></button><button
+        ><button data-readonly-action v-for="group in !stage && hasStages && !showFullMap ? workflowStages(workflow) : []" :key="group.path" @click="stage = group.path">{{ group.name }}<small>{{ group.nodes.length }} steps · open stage</small></button><button
           v-for="n in flowNodes.filter(n => stage ? stageBoundary(workflow,stage).ids.includes(n.id) : !hasStages || showFullMap)"
           :key="stateUIKey(n)"
           :class="{ active: selected === n.id }"
@@ -326,7 +326,7 @@ function inspectNode(n: WorkflowNode) {
       </aside>
       <section v-if="hasStages && !stage && !showFullMap" class="wf-stage-overview wf-panel">
         <h3>{{ workflow.name }}</h3><p class="wf-help">Choose a stage to inspect its steps and boundary routes. The full map remains available for tracing connections across stages.</p>
-        <button v-for="group in workflowStages(workflow)" :key="group.path" class="button secondary" @click="stage = group.path"><strong>{{ group.name }}</strong><span>{{ group.nodes.length }} steps · {{ stageBoundary(workflow,group.path).outgoing.length }} outgoing routes →</span></button>
+        <button data-readonly-action v-for="group in workflowStages(workflow)" :key="group.path" class="button secondary" @click="stage = group.path"><strong>{{ group.name }}</strong><span>{{ group.nodes.length }} steps · {{ stageBoundary(workflow,group.path).outgoing.length }} outgoing routes →</span></button>
       </section>
       <WorkflowCanvas
         v-else

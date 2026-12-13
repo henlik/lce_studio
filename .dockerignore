@@ -6,4 +6,5 @@ bin
 data
 web/node_modules
 web/dist
+test-results
 *.log

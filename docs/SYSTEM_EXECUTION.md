@@ -2,14 +2,16 @@
 
 Current milestone: **M1 100%, overall 33%** for the bounded offline model.
 The workflow/state/message integration and joint inspection are documented in
-[M1 manual acceptance](M1_MANUAL_ACCEPTANCE.md). Progress figures below describe
-this earlier implementation increment.
+[M1 manual acceptance](M1_MANUAL_ACCEPTANCE.md).
 
 Current message integration: [Shared system messages](SYSTEM_MESSAGES.md) documents actor-to-owner bindings, modeled brokers, transport scenarios and replay. Earlier pure/state exercises remain supported.
 
-Engineering → Design → System architecture → Execution runs a bounded, acyclic
-graph of pure behavior components. State aspects with selected graph entry commands are also supported
-with explicit offline provider bindings; see [STATE_SYSTEM_EXECUTION.md](STATE_SYSTEM_EXECUTION.md). It routes actual typed model values and records
+Engineering → Design → System architecture → Execution runs bounded offline
+systems assembled from behavior, data, state, message and workflow artifacts with
+explicit modeled provider and ownership bindings. This page walks through the
+pure behavior dataflow example. State entry commands are covered in
+[STATE_SYSTEM_EXECUTION.md](STATE_SYSTEM_EXECUTION.md), and the combined journey
+in the M1 guide above. The runner routes typed model values and records
 an ordered token trace. It is model execution, not deployed software, a resource
 simulation, a clinical process or proof that a real implementation conforms.
 
@@ -60,7 +62,7 @@ Empty systems and new definitions remain empty. Installing or loading the
 exercise is explicit. The example is a pair of record pass-through boundaries,
 not the full reception workflow or a consultation implementation.
 
-## Supported semantics
+## Pure dataflow semantics
 
 - Direct schema 2/3 pure behavior packages, including their nested composition
   dependencies and structured data contracts.
@@ -76,13 +78,17 @@ not the full reception workflow or a consultation implementation.
   record fields; collections use a JSON array of plain records which is converted
   to exact typed values before submission.
 
-Rejected explicitly: cycles, timing profiles, built-in conformance adapters,
-request/event edges, message/workflow aspects, ambiguous state entry selections, non-data attachments,
-unsupported provider bindings and deployment plans. Unsupported aspects are never silently skipped.
+The pure dataflow example uses typed data connections. Shared state, message and
+workflow execution additionally require their explicit owner, channel and provider
+bindings; an arbitrary request/event arrow does not create an executable adapter.
+Cycles, timing profiles, built-in conformance adapters, ambiguous state entry
+selections, unsupported provider bindings and deployment plans are rejected.
+Unsupported aspects are never silently skipped.
 
 To execute a pure component model while retaining a deployment design, keep a
-separate behavior-only design. The current state adapter is described in the companion guide. Later adapters will
-connect delivery, workloads, live provider effects and deployment constraints.
+separate behavior-only design. The current modeled state, message and workflow
+adapters are described in the companion guides. Live provider effects, workloads
+and coupled deployment constraints remain future work.
 
 ## Bounds and failure behavior
 
@@ -127,9 +133,10 @@ replacement plan, schedule or database URL through the run endpoint.
 
 ## Progress and manual checks
 
-Roadmap v1 stays at **28% (+0 points)**; M1 remains **80%**. Pure execution is a
-completed part of its final checkpoint, but broader aspect integration and live
-provider bindings remain unfinished. No checkpoint weight or scope was changed.
+Roadmap v1 is **33% overall, M1 100%** for the bounded offline model. Pure dataflow,
+modeled state, messages and workflow integration are implemented. Live provider
+bindings and general implementation adapters remain future work. Replay and
+authoring improvements do not add milestone credit.
 
 Browser/mobile verification is still required for the walkthrough, input error
 highlighting, trace stepping, stale-snapshot notices and history after reload.

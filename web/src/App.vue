@@ -1,12 +1,17 @@
 <script setup lang="ts">
+import { maintenanceReloading } from "./draftStorage";
 import { focusField } from "./validationFocus";
 import { useWorkspaceDraft } from "./composables/useWorkspaceDraft";
 import { useActionFeedback } from "./composables/useNotifications";
 import DraftStatus from "./components/DraftStatus.vue";
+import StudioMaintenance from "./components/StudioMaintenance.vue";
 import StudioNotifications from "./components/StudioNotifications.vue";
 import type {AspectContext,AspectEditorRequest} from "./definitionTypes";
 import {roadmapProgress} from "./implementationProgress";
+const maintenanceOpen = ref(false);
+const access = withDefaults(defineProps<{canMaintain?: boolean;canWrite?:boolean}>(), {canMaintain: false,canWrite:true});
 const ComponentDefinitionWorkbench = defineAsyncComponent(() => import("./components/ComponentDefinitionWorkbench.vue"));
+const ComponentWorkspace = defineAsyncComponent(() => import("./components/ComponentWorkspace.vue"));
 import StudioNavigation from "./components/StudioNavigation.vue";
 import {capabilityLocation, workspaceLocation, canOpenCapability, type StudioView} from "./studioBlueprint";
 const BlueprintWorkbench = defineAsyncComponent(() => import("./components/BlueprintWorkbench.vue"));
@@ -45,7 +50,6 @@ import {
   FlaskConical,
   FolderOpen,
   GitBranch,
-  Layers3,
   LoaderCircle,
   Monitor,
   Minus,
@@ -70,6 +74,7 @@ import {
 import StudioNode from "./components/StudioNode.vue";
 import StudioRibbon from "./components/StudioRibbon.vue";
 import InspectionWorkbench from "./components/InspectionWorkbench.vue";
+const ConfigurationProjectEditor = defineAsyncComponent(() => import("./components/ConfigurationProjectEditor.vue"));
 const SystemWorkbench = defineAsyncComponent(() => import("./components/SystemWorkbench.vue"));
 import type { InspectionCase } from "./inspection";
 import CanvasControls from "./components/CanvasControls.vue";
@@ -87,6 +92,7 @@ const DeliveryWorkbench = defineAsyncComponent(
 const WorkflowWorkbench = defineAsyncComponent(
   () => import("./components/WorkflowWorkbench.vue"),
 );
+const ExperimentWorkbench = defineAsyncComponent(() => import("./components/ExperimentWorkbench.vue"));
 import { api, APIError } from "./api";
 import type {
   ComponentNode,
@@ -108,20 +114,26 @@ const selectedCapability = ref("");
 const conformanceRequest = ref(0);
 const libraryRequest = ref<{nonce:number;section:string}>();
 function openTimingCatalog(){view.value='design';showCatalog.value=true;}
-const navigationContext = computed(() => capabilityLocation(view.value === 'blueprint' ? selectedCapability.value : workspaceLocation(view.value) || ''));
+const navigationContext = computed(() => capabilityLocation(view.value === 'blueprint' || view.value === 'component-workspace' ? selectedCapability.value : workspaceLocation(view.value) || ''));
 const navigationBreadcrumb = computed(() => {
   const context = navigationContext.value;
   return context ? `${context.plane.label} / ${context.group.label} / ${context.capability.label}` : 'Product blueprint / Engineering, runtime and shared foundations';
 });
 function inspectCapability(id = '') {
+  configurationOrigin.value = null;
   selectedCapability.value = id;
   view.value = 'blueprint';
   closeMobileNavigation();
 }
 function openCapability(id: string) {
+  configurationOrigin.value = null;
   const item = capabilityLocation(id)?.capability;
   if (!item || !canOpenCapability(item)) { inspectCapability(id); return; }
-  if (item.action === 'catalog' || item.action === 'services') {
+  if (item.aspect) {
+    selectedCapability.value = id;
+    componentRequest.value = {nonce: Date.now(), aspect: item.aspect};
+    view.value = 'component-workspace';
+  } else if (item.action === 'catalog' || item.action === 'services') {
     view.value = 'system';
     libraryRequest.value={nonce:Date.now(),section:item.action==='services'?'services':'components'};
   } else {
@@ -130,7 +142,27 @@ function openCapability(id: string) {
   }
   closeMobileNavigation();
 }
+const configurationOrigin = ref<'system'|'definitions'|null>(null);
+const configurationOpened = ref(false);
+const configurationCatalogRequest = ref(0);
+const systemWorkbench = ref<InstanceType<typeof SystemWorkbench>|null>(null);
+const configurationVisible = computed(() => configurationOrigin.value !== null && view.value === configurationOrigin.value);
+function openConfiguration(origin:'system'|'definitions') {
+  configurationOpened.value = true;
+  configurationOrigin.value = origin;
+}
+function returnFromConfiguration() { configurationOrigin.value = null; }
+async function openConfigurationSystem(design:any) {
+  try {
+    if (!systemWorkbench.value) return;
+    await systemWorkbench.value.applyConfiguration(design);
+    configurationOrigin.value = null;
+    view.value = 'system';
+  } catch (e) { fail(e); }
+}
 const definitionsOpened = ref(false);
+const componentWorkspaceOpened = ref(false);
+const componentRequest = ref<{nonce:number;aspect:'interface'|'data'|'state'|'messages'|'workflow'|'children'}>();
 const aspectContext = ref<AspectContext|null>(null);
 function openDefinitionAspect(request:AspectEditorRequest) {
   const workspace=request.workspace;
@@ -155,16 +187,29 @@ const dataOpened = ref(false);
 const stateOpened = ref(false);
 const messagesOpened = ref(false);
 const workflowsOpened = ref(false);
+const experimentsOpened = ref(false);
+const experimentModelOpen = ref(false);
+function openExperimentModel(kind: "component" | "state", body: unknown) {
+  const workspace = kind === "state" ? "state" : "components";
+  aspectContext.value = null;
+  experimentModelOpen.value = true;
+  inspectionRequests.value[workspace] = { nonce: Date.now(), body: kind === "state" ? { machine: body } : { bundle: body } };
+  view.value = workspace;
+}
+function returnToExperiment() { experimentModelOpen.value = false; view.value = "experiments"; }
 const definitionView = computed(
   () =>
     view.value === "components" ||
+    view.value === "component-workspace" ||
     view.value === "data" ||
     view.value === "state" ||
     view.value === "messages" ||
-    view.value === "definitions" || view.value === "workflows" || view.value === "inspection" || view.value === "system" || view.value === "blueprint",
+    view.value === "definitions" || view.value === "workflows" || view.value === "inspection" || view.value === "system" || view.value === "blueprint" || view.value === "experiments",
 );
-watch(view, (next) => {
+watch(view, (next, previous) => {
+  if (next !== previous) configurationOrigin.value = null;
   if (next === "definitions") definitionsOpened.value = true;
+  if (next === "component-workspace") componentWorkspaceOpened.value = true;
   if (aspectContext.value && next !== aspectContext.value.workspace) aspectContext.value = null;
   if (next === "system") systemOpened.value = true;
   if (next === "inspection") inspectionOpened.value = true;
@@ -173,6 +218,8 @@ watch(view, (next) => {
   if (next === "state") stateOpened.value = true;
   if (next === "messages") messagesOpened.value = true;
   if (next === "workflows") workflowsOpened.value = true;
+  if (next === "experiments") experimentsOpened.value = true;
+  if (!["experiments", "components", "state"].includes(next)) experimentModelOpen.value = false;
 });
 const inspector = ref<"properties" | "scenario">("scenario");
 const selectedNodeId = ref("");
@@ -383,6 +430,8 @@ const runStale = computed(
     !!project.value &&
     stableJSON(currentRun.value.project) !== stableJSON(project.value),
 );
+const timingReplayVisible = computed(() => !!currentRun.value && !definitionView.value && view.value !== 'plan');
+watch(timingReplayVisible, visible => { if (!visible) pause(); });
 const currentEvent = computed(
   () => currentRun.value?.events?.[replayIndex.value],
 );
@@ -899,7 +948,7 @@ async function importProject(e: Event) {
       typeof candidate.name !== "string"
     )
       throw new Error(
-        "This file does not match a supported Software Studio project format (v1, v2 or v3).",
+        "This file does not match a supported SDL STUDIO project format (v1, v2 or v3).",
       );
     const checked = await api<Validation>(
       "/validate?draft=true",
@@ -934,6 +983,7 @@ function pause() {
 }
 function step() {
   pause();
+  if (!timingReplayVisible.value) return;
   const total = currentRun.value?.events?.length || 0;
   if (total) replayIndex.value = Math.min(total - 1, replayIndex.value + 1);
 }
@@ -943,7 +993,7 @@ function toggleReplay() {
     return;
   }
   const total = currentRun.value?.events?.length || 0;
-  if (!total) return;
+  if (!timingReplayVisible.value || !total) return;
   if (replayIndex.value >= total - 1) replayIndex.value = -1;
   playing.value = true;
   replayTimer = setInterval(() => {
@@ -960,6 +1010,7 @@ function seek(e: Event) {
   replayIndex.value = Number((e.target as HTMLInputElement).value);
 }
 function beforeUnload(e: BeforeUnloadEvent) {
+  if (maintenanceReloading) return;
   if (autosave.unsaved()) {
     e.preventDefault();
     e.returnValue = "";
@@ -1013,9 +1064,10 @@ onUnmounted(() => {
 
 <template>
   <StudioNotifications />
+  <StudioMaintenance v-if="access.canMaintain" v-model:open="maintenanceOpen" />
   <div
     class="studio-shell"
-    :inert="autosave.status.value === 'loading'"
+    :inert="maintenanceOpen || autosave.status.value === 'loading'"
     :class="{
       'rail-collapsed': railCollapsed,
       'rail-expanded': !railCollapsed,
@@ -1025,16 +1077,12 @@ onUnmounted(() => {
     <aside class="app-rail" aria-label="Main navigation">
       <div class="rail-header">
         <a
-          class="brand"
+          class="brand sdl-brand"
           href="#"
           @click.prevent="inspectCapability()"
-          aria-label="Software Studio home"
-          ><span class="brand-mark"><Box :size="24" /></span
-          ><span
-            >software<span class="brand-sub"
-              >studio<span class="version"> / 0.8.1</span></span
-            ></span
-          ></a
+          aria-label="SDL STUDIO home"
+          ><span class="brand-mark"><img src="/logo.png" alt="SDL STUDIO logo" width="512" height="512" /></span
+          ><span class="sdl-brand-wordmark">SDL <span>STUDIO</span><small class="version">v0.8.1</small></span></a
         >
         <button
           class="rail-toggle"
@@ -1055,8 +1103,8 @@ onUnmounted(() => {
       </div>
       <StudioNavigation :view="view" :selected-capability="selectedCapability" :collapsed="railCollapsed" @select="openCapability" @blueprint="inspectCapability()" @expand="railCollapsed = false" @projects="showProjects = true; closeMobileNavigation()" @history="showRunHistory = true; closeMobileNavigation()" />
       <div class="rail-bottom">
-        <span class="small-logo"><Layers3 :size="17" /></span
-        ><strong>Make the model work.</strong>
+        <span class="small-logo sdl-footer-logo"><img src="/logo.png" alt="" width="512" height="512" /></span
+        ><strong>SDL STUDIO</strong>
         <p>Design with intent.<br />Verify with evidence.</p>
         <div class="engine-status" :class="{ offline: !connected }">
           <i />{{ connected ? "Go engine connected" : "Engine offline" }}
@@ -1084,7 +1132,7 @@ onUnmounted(() => {
               aria-label="Project name"
               maxlength="120"
             />
-            <h1 v-else>{{ view === 'blueprint' ? (navigationContext?.capability.label || 'Product blueprint') : navigationContext?.capability.label || 'Software Studio' }}</h1>
+            <h1 v-else>{{ view === 'blueprint' ? (navigationContext?.capability.label || 'Product blueprint') : navigationContext?.capability.label || 'SDL STUDIO' }}</h1>
             <span
               class="dirty-dot"
               v-if="dirty && !definitionView"
@@ -1094,6 +1142,7 @@ onUnmounted(() => {
             }}</span>
           </div>
         </div>
+        <button v-if="access.canMaintain" class="button quiet studio-storage-button" @click="maintenanceOpen = true">Backup &amp; reset</button>
         <input
           ref="importInput"
           class="hidden"
@@ -1180,9 +1229,16 @@ onUnmounted(() => {
       </div>
 
       <div v-if="aspectContext && view===aspectContext.workspace" class="aspect-context-banner"><span>Source component: <strong>{{aspectContext.name}} · {{aspectContext.version}}</strong> / {{aspectContext.slot}}. Install the changed artifact as a new version, then replace its pin in the component definition.</span><button class="button secondary" @click="view='definitions'">Return to component definition</button></div>
-      <ComponentDefinitionWorkbench v-if="definitionsOpened" v-show="view==='definitions'" @open-aspect="openDefinitionAspect" />
+      <div v-if="experimentModelOpen && (view==='components' || view==='state')" class="aspect-context-banner"><span>Project experiment model · save or export the changed native definition, then replace its exact pin in the experiment. Your dataset and matrix draft stays open.</span><button class="button secondary" @click="returnToExperiment">Return to project experiments</button></div>
+      <ExperimentWorkbench v-if="experimentsOpened" v-show="view==='experiments'" :readonly="!access.canWrite" @open-model="openExperimentModel" />
+      <ComponentDefinitionWorkbench v-if="definitionsOpened" v-show="view==='definitions' && !configurationVisible" :catalog-request="configurationCatalogRequest" @configuration="openConfiguration('definitions')" @open-aspect="openDefinitionAspect" @component-workspace="openCapability('component-behavior')" />
+      <ComponentWorkspace v-if="componentWorkspaceOpened" v-show="view==='component-workspace'" :request="componentRequest" :read-only="!access.canWrite" />
       <BlueprintWorkbench v-if="view === 'blueprint'" :selected="selectedCapability" @inspect="inspectCapability" @open="openCapability" />
-      <SystemWorkbench v-if="systemOpened" v-show="view === 'system'" :conformance-request="conformanceRequest" :library-request="libraryRequest" @components="openCapability('component-context')" @simulation="openTimingCatalog" />
+      <SystemWorkbench ref="systemWorkbench" v-if="systemOpened" v-show="view === 'system' && !configurationVisible" :catalog-request="configurationCatalogRequest" @configuration="openConfiguration('system')" :conformance-request="conformanceRequest" :library-request="libraryRequest" @components="openCapability('component-context')" @simulation="openTimingCatalog" />
+      <section v-if="configurationOpened" v-show="configurationVisible" class="shared-configuration-workspace">
+        <div class="aspect-context-banner"><span>Configuration workspace · shared source project</span><button class="button secondary" @click="returnFromConfiguration">Return to {{ configurationOrigin === 'definitions' ? 'component definition' : 'system design' }}</button></div>
+        <ConfigurationProjectEditor @catalog="configurationCatalogRequest++" @system="openConfigurationSystem" />
+      </section>
       <InspectionWorkbench v-if="inspectionOpened" v-show="view === 'inspection'" @open="openInspection" />
       <DeliveryWorkbench @aspect-opened="aspectOpened" :inspection-request="inspectionRequests.messages" v-if="messagesOpened" v-show="view === 'messages'" />
       <WorkflowWorkbench @aspect-opened="aspectOpened" :inspection-request="inspectionRequests.workflows" v-if="workflowsOpened" v-show="view === 'workflows'" />
@@ -1977,7 +2033,7 @@ onUnmounted(() => {
           </div>
         </section>
 
-        <section class="trace-panel" v-if="currentRun && view !== 'plan'">
+        <section class="trace-panel" v-if="timingReplayVisible && currentRun">
           <div class="trace-toolbar">
             <div class="trace-title">
               <Activity :size="17" /><strong>Event replay</strong
@@ -2166,7 +2222,7 @@ onUnmounted(() => {
             </button>
           </div>
           <div class="modal-list">
-            <button
+            <button data-readonly-action
               class="project-item"
               v-for="p in projects"
               :key="p.id"
@@ -2213,7 +2269,7 @@ onUnmounted(() => {
             model snapshot.
           </p>
           <div class="modal-list">
-            <button
+            <button data-readonly-action
               v-for="r in runs"
               :key="r.id"
               class="project-item"
@@ -2249,6 +2305,20 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.rail-header .sdl-brand{gap:10px;letter-spacing:.03em}
+.rail-header .sdl-brand .brand-mark{width:44px;height:42px;overflow:hidden;border:1px solid var(--brand-border,#cdd4ef);border-radius:9px;background:#fff;flex-shrink:0}
+.sdl-brand .brand-mark img{display:block;width:60px;height:60px;max-width:none;flex-shrink:0}
+.sdl-brand-wordmark{font-size:15px;font-weight:750;line-height:1.2;white-space:nowrap;color:#fff}
+.sdl-brand-wordmark>span{color:var(--brand-amber,#ffb600)}
+.sdl-brand-wordmark .version{display:block;margin:5px 0 0;font-size:10px;font-weight:500;letter-spacing:.07em;color:#c6cee9}
+.rail-collapsed .rail-header{flex-direction:column;gap:10px}
+.rail-collapsed .rail-header .sdl-brand{display:flex;flex:none;padding:0}
+.rail-collapsed .sdl-brand .sdl-brand-wordmark{display:none}
+.rail-collapsed .rail-header .sdl-brand .brand-mark{width:36px;height:34px;border-radius:7px}
+.rail-collapsed .sdl-brand .brand-mark img{width:50px;height:50px}
+.sdl-footer-logo{display:flex;align-items:center;justify-content:center;width:42px;height:30px;overflow:hidden;border-radius:6px;background:#fff}
+.sdl-footer-logo img{display:block;width:56px;height:56px;max-width:none;flex-shrink:0}
+@media(max-width:600px){.studio-shell.rail-collapsed .rail-header{flex:0 0 auto;flex-direction:row;gap:5px}.rail-collapsed .rail-header .sdl-brand .brand-mark{width:34px;height:32px}.rail-collapsed .sdl-brand .brand-mark img{width:46px;height:46px}}
 .simulation-context{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;margin-bottom:10px;padding:8px 12px;background:#fff8e5;border:1px solid #e9d8a5;border-radius:6px}
 
 .continuum-example-button {

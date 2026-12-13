@@ -34,10 +34,17 @@ security policies or release authority. These runtime services are planned.
 both planes. Security work starts with the engineering model, before autonomous
 runtime execution is introduced.
 
-Component Data, State, Messages and Workflows are now grouped under Components.
-Their artifacts remain independently versioned. Component definitions now own
-named aspect pins and open exact artifacts in their editors with return context.
-Definitions inspect dependency closures and check declared aspect-link types.
+Interface & behavior now owns a shared graphical component document. Data,
+State, Messages and Workflows open contextual aspect editors for its selected
+definition. Reusable definitions, child instances, declared boundaries and
+top-down placeholders share one document with account-scoped browser recovery
+and complete JSON import/export. Supported pure hierarchies lower to the
+existing recursive engine. Draft validity, publication readiness and execution
+readiness are distinct; hierarchical state/message/workflow execution and shared
+hierarchy releases remain subsequent work. Configuration-language expansion is
+deferred until this graphical foundation is established. Existing immutable
+component manifests and independently versioned artifact catalogs remain
+available; they inspect exact dependency closures and aspect-link types.
 System-wide typed connections and dependency closures are now checked.
 Bounded pure and selected-entry state graphs execute with deterministic token traces
 and exact offline modeled-state provider bindings. Shared graph scenarios retain state
@@ -58,6 +65,11 @@ Design opens System architecture and its installed library. Library sections dis
 components, supporting services and actors/workload. The separate timing-profile library
 retains its existing simulation behavior; these models are not silently merged.
 
+Local Admin/Engineer/Viewer accounts now protect the shared studio API and browser
+workspaces. Account administration and recovery require Admin. This establishes
+local role enforcement; tenant isolation, workload identities, signed releases and
+runtime authority remain separate gates. See [accounts and roles](AUTHENTICATION.md).
+
 ## Implementation sequence
 
 **Weighted implementation: 33%**
@@ -76,6 +88,10 @@ Roadmap v1: six weighted milestones, five equal checkpoints within each. Only ac
 - 2026-11-14: **28%** — Added selected graph entry commands and explicit owner-command scenario steps sharing revisions and receipts, typed configuration, reference exercise and replay. Message/workflow and live-provider integration remain open; no additional checkpoint credit.
 - 2026-11-14: **28%** — Connected pinned message actors to shared state owners, added the durable modeled broker, explicit transport scenarios, journey traces and portable replay. Workflow, continuum and live implementation/provider integration remain open; no additional checkpoint credit.
 - 2026-11-14: **33%** — Completed bounded offline joint execution: shared workflow/state/broker ownership, exact typed provider capabilities, correlated command and acknowledgement routing, six integrated acceptance scenarios and portable replay (+5 points). M1 100%; manual UI acceptance pending. Live adapters and continuum/conformance integration remain later milestones.
+- 2026-11-15: **33%** — Implemented six Configuration Language 1.0 authoring gates: typed modules, reuse, all current artifact kinds, shared experiments, source/graph editing and atomic portable packages. Manual UX review pending; no runtime milestone credit.
+- 2026-11-15: **33%** — Added Monaco authoring, nested component/source/testbench navigation, exact scoped test runs and semantic-preserving folder organization. M1 remains 100%; authoring UX adds no runtime milestone credit.
+- 2026-11-15: **33%** — Added explicit component creation and scalar primitive extraction with nested source/testbench folders, preserved parent bindings and independent TODO expectations. M1 stays 100%; no runtime milestone credit.
+- 2026-11-15: **33%** — Added studio backup, reset and restore with retained/downloaded archives, stale-session fencing and interrupted-operation recovery. M1 stays 100%; storage UX adds no runtime milestone credit.
 
 ### M1. Connect the engineering model
 
@@ -174,21 +190,21 @@ Define intent, build reusable components, assemble systems and establish evidenc
 
 #### Components
 
-**Interface & behavior — Available** (`component-behavior`)
+**Interface & behavior — Partial** (`component-behavior`)
 
-Create reusable pure components from primitive operations and exact dependencies.
+Design a component boundary, its owned aspects and its reusable subcomponents.
 
-- Today: Typed ports, composite evaluation, tests and versioned bundles are available.
-- Next: Resolve every component aspect through one selected component identity.
-- Acceptance: An existing pure component can be composed, tested and installed without changing its contract.
+- Today: One graphical document owns interfaces, behavior, data, state, messages, workflows and child instances. Top-down placeholders and bottom-up reusable definitions share the same hierarchy; supported pure hierarchies compile through the existing engine.
+- Next: Publish shared hierarchy releases and extend hierarchical execution to explicit state, message and workflow ownership bindings before expanding the configuration language.
+- Acceptance: A placeholder can be fulfilled by a reusable component without losing its instance identity; resolved pure hierarchies execute with independent instance paths.
 - Dependencies: None in this inventory.
 
 **Data — Available** (`component-data`)
 
 Define reusable records, entities, keys and relationships.
 
-- Today: Data contracts, fixtures and compatibility checks have their own editor.
-- Next: Bind owned data contracts to the selected component and system provider.
+- Today: The selected component owns data contracts and fixtures; its contextual editor checks records, relationships and compatibility.
+- Next: Bind owned data to explicit hierarchical execution providers.
 - Acceptance: An entity and relationship can be authored, validated and reused as an exact data contract.
 - Dependencies: None in this inventory.
 
@@ -223,7 +239,7 @@ Compose tasks, decisions, owned commands and handoffs.
 
 Own all aspects under one selected, versioned component.
 
-- Today: Immutable component manifests own digest-pinned aspects and checked links; pure behavior and selected state entry commands execute together with saved token traces; owner commands, broker deliveries and workflow commands share revisions and receipts.
+- Today: Experimental source authoring generates scalar command behavior, data schemas and owned state with executable testbenches. Immutable component manifests own digest-pinned aspects and checked links; pure behavior and selected state entry commands execute together with saved token traces; owner commands, broker deliveries and workflow commands share revisions and receipts.
 - Next: Extend the offline integration with nested workflow calls and live implementation adapters.
 - Acceptance: A selected definition exposes its pinned aspects; opening an editor preserves the source context and changes require a new artifact and definition version.
 - Dependencies: System architecture
@@ -443,7 +459,7 @@ Publish, discover and review reusable components.
 
 Enforce identity, authorization, isolation and trustworthy changes by default.
 
-- Today: Local API safeguards and isolated synthetic experiment schemas exist; accounts and production authorization do not.
+- Today: Local accounts, Admin/Engineer/Viewer roles, revocable server sessions, CSRF checks and API authorization protect the shared studio. Browser drafts are account-scoped; backup/reset/restore and user management require Admin.
 - Next: Define the threat model, workload identities, tenant boundaries, least privilege and signing-key lifecycle.
 - Acceptance: Unauthorized data access, execution and release promotion are rejected and audited.
 - Dependencies: None in this inventory.

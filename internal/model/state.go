@@ -35,17 +35,18 @@ type StateCommand struct {
 	Effects        []StateEffectBinding    `json:"effects"`
 }
 type StateMachine struct {
-	SchemaVersion int                `json:"schemaVersion"`
-	ID            string             `json:"id"`
-	Version       string             `json:"version"`
-	Name          string             `json:"name"`
-	Description   string             `json:"description"`
-	Author        string             `json:"author"`
-	License       string             `json:"license"`
-	DataContracts []DataContractLock `json:"dataContracts"`
-	State         []StateSlot        `json:"state"`
-	Effects       []StateEffect      `json:"effects"`
-	Commands      []StateCommand     `json:"commands"`
+	SchemaVersion     int                `json:"schemaVersion"`
+	ID                string             `json:"id"`
+	Version           string             `json:"version"`
+	Name              string             `json:"name"`
+	Description       string             `json:"description"`
+	Author            string             `json:"author"`
+	License           string             `json:"license"`
+	DataContracts     []DataContractLock `json:"dataContracts"`
+	State             []StateSlot        `json:"state"`
+	Effects           []StateEffect      `json:"effects"`
+	Commands          []StateCommand     `json:"commands"`
+	EvaluationProfile string             `json:"evaluationProfile,omitempty"`
 }
 type StateMachineLock struct {
 	Machine StateMachine `json:"machine"`

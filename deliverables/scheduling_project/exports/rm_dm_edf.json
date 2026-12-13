@@ -1,0 +1,204 @@
+{
+  "status": "witness_complete",
+  "exit_code": null,
+  "complete": false,
+  "simulation_used": true,
+  "reason": "Finite diagnostic prefix completed without a miss; this is not a lifetime feasibility proof.",
+  "request": {
+    "algorithm": "EDF",
+    "cores": 1,
+    "heuristic": "FF",
+    "sort_order": "DU"
+  },
+  "assignments": {
+    "T1": 1,
+    "T2": 1
+  },
+  "cores": [
+    {
+      "core_id": 1,
+      "tasks": [
+        {
+          "task_id": "T1",
+          "order": 1,
+          "offset": 0,
+          "wcet": 3,
+          "deadline": 6,
+          "period": 10
+        },
+        {
+          "task_id": "T2",
+          "order": 2,
+          "offset": 0,
+          "wcet": 2,
+          "deadline": 4,
+          "period": 20
+        }
+      ],
+      "analysis": {
+        "status": "inconclusive",
+        "method": "diagnostic",
+        "reason": "Analytical shortcuts intentionally bypassed for a finite witness.",
+        "utilization": "2/5",
+        "responses": [],
+        "iterations": 0,
+        "complete": false
+      },
+      "interval": {
+        "start": 0,
+        "end": 20,
+        "origin": 0,
+        "method": "bounded_diagnostic",
+        "source": "User-selected finite horizon; not a feasibility theorem"
+      },
+      "requires_simulation": true
+    }
+  ],
+  "first_miss": null,
+  "segments": [
+    {
+      "kind": "execution",
+      "start": 0,
+      "end": 2,
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 4
+    },
+    {
+      "kind": "execution",
+      "start": 2,
+      "end": 5,
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 6
+    },
+    {
+      "kind": "idle",
+      "start": 5,
+      "end": 10,
+      "core_id": 1,
+      "task_id": null,
+      "job_number": null
+    },
+    {
+      "kind": "execution",
+      "start": 10,
+      "end": 13,
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 2,
+      "release_time": 10,
+      "absolute_deadline": 16
+    },
+    {
+      "kind": "idle",
+      "start": 13,
+      "end": 20,
+      "core_id": 1,
+      "task_id": null,
+      "job_number": null
+    }
+  ],
+  "markers": [
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 1,
+      "kind": "release",
+      "time": 0
+    },
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 1,
+      "kind": "deadline",
+      "time": 6
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 1,
+      "kind": "release",
+      "time": 0
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 1,
+      "kind": "deadline",
+      "time": 4
+    },
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 2,
+      "kind": "release",
+      "time": 10
+    },
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 2,
+      "kind": "deadline",
+      "time": 16
+    },
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 3,
+      "kind": "release",
+      "time": 20
+    },
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 3,
+      "kind": "deadline",
+      "time": 26
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 2,
+      "kind": "release",
+      "time": 20
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 2,
+      "kind": "deadline",
+      "time": 24
+    }
+  ],
+  "final_jobs": [
+    {
+      "task_id": "T1",
+      "task_order": 1,
+      "job_number": 3,
+      "core_id": 1,
+      "release_time": 20,
+      "absolute_deadline": 26,
+      "remaining_time": 3,
+      "period": 10,
+      "relative_deadline": 6
+    },
+    {
+      "task_id": "T2",
+      "task_order": 2,
+      "job_number": 2,
+      "core_id": 1,
+      "release_time": 20,
+      "absolute_deadline": 24,
+      "remaining_time": 2,
+      "period": 20,
+      "relative_deadline": 4
+    }
+  ],
+  "end_time": 20,
+  "event_count": 10
+}

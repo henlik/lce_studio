@@ -4,7 +4,9 @@ const contextEvents=defineEmits<{aspectOpened:[context:AspectContext]}>();
 import { watch as watchInspection } from "vue";
 const inspectionProps = defineProps<{ inspectionRequest?: {nonce: number; body: Record<string, any>} }>();
 import DesignOrientation from "./DesignOrientation.vue";
-import { useWorkspaceDraft } from "../composables/useWorkspaceDraft";
+import ComponentTaskToolbar from "./ComponentTaskToolbar.vue";
+import { focusComponentSource, useComponentTask } from "../composables/useComponentTask";
+import { useAspectDraft as useWorkspaceDraft } from "../composables/useAspectDraft";
 import { useActionFeedback } from "../composables/useNotifications";
 import DraftStatus from "./DraftStatus.vue";
 import { focusField } from "../validationFocus";
@@ -176,7 +178,10 @@ function focusIssue(issue: ValidationIssue) {
   if (entity) selectCanvas({kind:'entity',index:Number(entity[1])});
   if (record) selectCanvas({kind:'record',index:Number(record[1])});
   if (relationship) selectCanvas({kind:'relationship',index:Number(relationship[1])});
-  if (!entity && !record && !relationship && !issue.path.includes('fixture')) chooseRibbon('Contract');
+  if (!entity && !record && !relationship && !issue.path.includes('fixture')) {
+    if (embedded) { openOwnedSource(); return; }
+    chooseRibbon('Contract');
+  }
   const field = issue.path.match(/fields\[(\d+)\]/);
   focusField(
     document.querySelector(".data-workbench"),
@@ -605,6 +610,12 @@ const autosave = useWorkspaceDraft("data", {
   record,
   recordStamp,
 });
+const { embedded, task: componentTask, views: taskViews } = useComponentTask(tab, { implement: [{ id: 'model', label: 'Data model' }, { id: 'relationships', label: 'Relationships' }], verify: [{ id: 'fixture', label: 'Fixture & evidence' }, { id: 'history', label: 'History' }, { id: 'compare', label: 'Compatibility' }] }, autosave.ready, focusIssue, openOwnedSource);
+function openOwnedSource() {
+  if (pendingJSON.value) showJSON.value = true;
+  else openJSON(componentTask.value === 'implement' ? 'contract' : 'fixture');
+  focusComponentSource(document.querySelector('.data-workbench'));
+}
 useActionFeedback("Data", busy, notice, error);
 function unload(e: BeforeUnloadEvent) {
   if (autosave.unsaved()) {
@@ -631,13 +642,22 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
 </script>
 <template>
   <section class="data-workbench" :class="{ 'ribbon-collapsed': ribbonCollapsed }" :inert="autosave.status.value === 'loading'">
-    <div class="document-bar">
+    <div v-if="!embedded" class="document-bar">
       <strong :title="draft.id + ' @ ' + draft.version">{{ draft.name }} <small>v{{ draft.version }}</small></strong>
       <span>{{ pendingJSON ? 'Unapplied JSON edits' : installedStamp === draftStamp ? 'Installed exact contract' : 'Local draft' }}</span>
       <DraftStatus :draft="autosave" />
     </div>
     <input ref="file" class="hidden" type="file" accept=".json,application/json" aria-label="Import data JSON" @change="importFile" />
-    <section class="data-ribbon" aria-label="Data commands">
+    <ComponentTaskToolbar v-if="embedded" :active="tab" :views="taskViews" @select="tab = $event as typeof tab">
+      <template v-if="componentTask === 'implement'">
+        <button class="button secondary" :disabled="!!busy || draft.records.length >= 32" @click="addRecord">+ Record</button>
+        <button class="button secondary" :disabled="!!busy || !draft.records.length || draft.entities.length >= 32" @click="addEntity()">+ Entity</button>
+        <button class="button secondary" :disabled="!!busy || !draft.entities.length || draft.relationships.length >= 64" @click="addRelationship()">+ Relationship</button>
+        <button class="button secondary" :disabled="!!busy" @click="validateDefinition">Validate data</button>
+      </template>
+      <button data-readonly-action class="button quiet" :disabled="!!busy" @click="openOwnedSource">Advanced JSON</button>
+    </ComponentTaskToolbar>
+    <section v-else class="data-ribbon" aria-label="Data commands">
       <div class="ribbon-nav">
         <div class="ribbon-tabs" role="tablist" aria-label="Data ribbon" @keydown="ribbonKeys">
           <button v-for="name in ribbonTabs" :id="'data-ribbon-' + name" :key="name" role="tab"
@@ -675,7 +695,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
     </div>
     <div class="data-library">
       <label class="field"
-        >Reference dataset<select
+        >Reference dataset<select data-readonly-action
           v-model="selectedExample"
           aria-label="Data example"
           :disabled="!!busy"
@@ -684,14 +704,14 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
             {{ e.fixture.name }}
           </option>
         </select></label
-      ><button
+      ><button data-readonly-action
         class="button secondary"
         :disabled="!!busy || !examples.length"
         @click="openExample"
       >
         Open data example</button
       ><label class="field"
-        >Installed contracts<select
+        >Installed contracts<select data-readonly-action
           v-model="selectedCatalog"
           aria-label="Installed data contract"
           :disabled="!!busy"
@@ -701,7 +721,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
             {{ l.contract.id }} @ {{ l.contract.version }}
           </option>
         </select></label
-      ><button
+      ><button data-readonly-action
         class="button secondary"
         :disabled="!!busy || !selectedCatalog"
         @click="openCatalog"
@@ -727,7 +747,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
         </div>
         <div v-if="ribbonTab === 'Execution'" class="ribbon-group">
           <button class="button secondary" :aria-pressed="tab === 'fixture'" @click="tab='fixture'">Fixture validation</button>
-          <button class="button secondary" :aria-pressed="tab === 'history'" @click="tab='history'">Data validation history</button>
+          <button data-readonly-action class="button secondary" :aria-pressed="tab === 'history'" @click="tab='history'">Data validation history</button>
         </div>
         <template v-if="ribbonTab === 'Contract'">
     <div class="ribbon-contract">
@@ -787,7 +807,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
       Working with the data engine…
     </p>
 
-    <p v-if="tab === 'model' && !draft.records.length" class="empty-canvas-hint">Start with <strong>Structure → + Record</strong>, then create entities and connect them.</p>
+    <p v-if="tab === 'model' && !draft.records.length" class="empty-canvas-hint">Start with <strong>{{ embedded ? "+ Record" : "Structure → + Record" }}</strong>, then create entities and connect them.</p>
     <DataGraph v-if="tab === 'model' || tab === 'relationships'"
       :compact="true" :contract="draft" :selection="canvasSelection" :disabled="!!busy"
       :record-positions="recordPositions" :connection-source="connectionSource" :issues="issues"
@@ -1064,7 +1084,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
         verdicts. Opening evidence leaves the current draft unchanged.
       </p>
       <div class="data-history">
-        <button
+        <button data-readonly-action
           v-for="h in history"
           :key="h.id"
           :disabled="!!busy"
@@ -1110,7 +1130,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
       <p v-if="record.result.issuesTruncated" class="data-warning">
         More violations exist. The first 200 issue details are shown.
       </p>
-      <button class="button secondary" :disabled="!!busy" @click="loadSnapshot">
+      <button data-readonly-action class="button secondary" :disabled="!!busy" @click="loadSnapshot">
         Load recorded data snapshot
       </button>
       <details>
@@ -1183,14 +1203,14 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
         </ul>
       </div>
     </section>
-    <div class="data-json">
-      <button
+    <div v-if="!embedded || showJSON" class="data-json">
+      <button v-if="!embedded"
         class="button quiet"
         :disabled="!!busy"
         @click="openJSON('contract')"
       >
         Contract JSON</button
-      ><button
+      ><button v-if="!embedded"
         class="button quiet"
         :disabled="!!busy"
         @click="openJSON('fixture')"

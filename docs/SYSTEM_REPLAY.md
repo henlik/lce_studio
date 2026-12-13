@@ -46,16 +46,24 @@ New execution snapshots use `snapshotVersion: 1`, retaining `planHash` and
 `reportHash` alongside the existing design/input hashes. These hashes use the
 server's deterministic typed JSON encoding and SHA-256; they are not signatures.
 A party that can replace both content and hashes can forge internal consistency.
-Authentication, external attestations and a trust authority remain separate work.
+Account permissions control access to the studio; external attestations and a
+trust authority remain separate work.
 
 The verifier first checks stored hashes and input/scenario ambiguity. It validates
 the pinned definitions and re-derives the graph's order and external inputs.
 Mismatch at this stage stops execution. Unsupported snapshot versions, engine
 versions, modes and claim semantics remain unverified; they are not silently
-migrated. The current verifier recognizes `system-pure-1`, `system-dataflow-2`,
-`system-dataflow-3`, `system-scenario-1` and `system-scenario-2` in their
-corresponding modes. Multi-command selected-entry and direct-call scenarios retain
-all command definitions and selections in their snapshots.
+migrated. The verifier recognizes the pinned pure, state, multi-command, message
+and unified workflow engine versions in their corresponding modes. Multi-command
+selected-entry and direct-call scenarios retain all command definitions and
+selections in their snapshots. Historical engines with different event semantics
+must retain their original replay behavior.
+
+New unified workflows use `system-dataflow-6` plans and `system-scenario-5`
+reports. Each automatic transition records its own context, pending task and
+changed-owner snapshot. Historical `system-dataflow-5` / `system-scenario-4`
+snapshots retain their original end-of-drain metadata when replayed; verification
+does not rewrite that earlier evidence into the newer format.
 
 Legacy executions without `snapshotVersion`, `planHash` or `reportHash` can still
 be replayed. A visible unverified check states that stored plan/report integrity
@@ -87,8 +95,9 @@ arbitrary replay snapshots and historical engine binaries are not provided.
 
 ## Progress
 
-Roadmap v1 remains **28% overall, M1 80% (+0 points)**. Replay makes existing
-evidence inspectable through the API/UI; joint message/workflow execution and
-general implementation adapters are still open. No milestone weights changed.
+Roadmap v1 remains **33% overall, M1 100% (+0 points)** for the bounded offline
+model. Replay makes pure, state, message and workflow evidence inspectable through
+the API/UI. General implementation adapters remain future work. No milestone
+weights changed.
 Automated persistence/API checks cover positive and negative outcomes; browser
 and mobile interaction checks remain unverified in this environment.

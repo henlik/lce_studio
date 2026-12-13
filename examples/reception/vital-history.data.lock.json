@@ -1,0 +1,70 @@
+{
+  "contract": {
+    "schemaVersion": 1,
+    "id": "health.reception-observations",
+    "version": "0.1.0",
+    "name": "Reception observations",
+    "description": "Synthetic flat observations. valueScaled / scale is the recorded quantity in unit; scale is positive. Times are explicit integer milliseconds. These fields do not prescribe clinical thresholds, convert units or authenticate a recorder.",
+    "author": "LCE Studio contributors",
+    "license": "MIT",
+    "records": [
+      {
+        "name": "Observation",
+        "fields": [
+          {
+            "name": "observationId",
+            "type": "string"
+          },
+          {
+            "name": "encounterId",
+            "type": "string"
+          },
+          {
+            "name": "code",
+            "type": "string"
+          },
+          {
+            "name": "valueScaled",
+            "type": "integer"
+          },
+          {
+            "name": "scale",
+            "type": "integer"
+          },
+          {
+            "name": "unit",
+            "type": "string"
+          },
+          {
+            "name": "measuredAtMs",
+            "type": "integer"
+          },
+          {
+            "name": "recordedAtMs",
+            "type": "integer"
+          },
+          {
+            "name": "recorder",
+            "type": "string"
+          }
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "name": "Observations",
+        "record": "Observation",
+        "primaryKey": [
+          "observationId"
+        ],
+        "uniqueKeys": [],
+        "position": {
+          "x": 100,
+          "y": 80
+        }
+      }
+    ],
+    "relationships": []
+  },
+  "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa"
+}

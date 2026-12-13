@@ -1,0 +1,84 @@
+{
+  "status": "schedulable",
+  "exit_code": 0,
+  "complete": true,
+  "simulation_used": false,
+  "reason": "All materialized cores have positive analytical certificates.",
+  "request": {
+    "algorithm": "EDF",
+    "cores": 1,
+    "heuristic": "FF",
+    "sort_order": "DU"
+  },
+  "assignments": {
+    "T1": 1,
+    "T2": 1,
+    "T3": 1,
+    "T4": 1,
+    "T5": 1
+  },
+  "cores": [
+    {
+      "core_id": 1,
+      "tasks": [
+        {
+          "task_id": "T1",
+          "order": 1,
+          "offset": 0,
+          "wcet": 2,
+          "deadline": 23,
+          "period": 23
+        },
+        {
+          "task_id": "T2",
+          "order": 2,
+          "offset": 0,
+          "wcet": 1,
+          "deadline": 6,
+          "period": 6
+        },
+        {
+          "task_id": "T3",
+          "order": 3,
+          "offset": 0,
+          "wcet": 1,
+          "deadline": 10,
+          "period": 10
+        },
+        {
+          "task_id": "T4",
+          "order": 4,
+          "offset": 0,
+          "wcet": 6,
+          "deadline": 19,
+          "period": 19
+        },
+        {
+          "task_id": "T5",
+          "order": 5,
+          "offset": 0,
+          "wcet": 3,
+          "deadline": 22,
+          "period": 22
+        }
+      ],
+      "analysis": {
+        "status": "schedulable",
+        "method": "edf_implicit_utilization",
+        "reason": "U<=1 is exact for implicit EDF, including offsets (Thm53/Cor54, pp.42--43).",
+        "utilization": "116201/144210",
+        "responses": [],
+        "iterations": 0,
+        "complete": true
+      },
+      "interval": null,
+      "requires_simulation": false
+    }
+  ],
+  "first_miss": null,
+  "segments": [],
+  "markers": [],
+  "final_jobs": [],
+  "end_time": 0,
+  "event_count": 0
+}

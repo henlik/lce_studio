@@ -19,6 +19,7 @@ type host struct {
 	bytes   int
 }
 type engine struct {
+	afterTransition                                                   func(StepResult) error
 	instanceIDs                                                       map[string]string
 	namespace                                                         string
 	commandFaults                                                     map[string]string
@@ -211,6 +212,11 @@ func (e *engine) drain() error {
 		}
 		if err != nil {
 			return err
+		}
+		if e.afterTransition != nil {
+			if err := e.afterTransition(e.result.Steps[len(e.result.Steps)-1]); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -426,8 +432,18 @@ func expandedWork(bundle model.ComponentBundle) work {
 				result.operations++
 			} else {
 				child := visit(*node.Component)
-				result.operations += child.operations
-				result.invocations += child.invocations
+				repeats := 1
+				if node.Iteration != nil {
+					repeats = node.Iteration.MaxIterations
+				}
+				if repeats < 1 || child.operations > state.MaxOperations/repeats || child.invocations > state.MaxInvocations/repeats {
+					return work{operations: state.MaxOperations + 1, invocations: state.MaxInvocations + 1}
+				}
+				result.operations += repeats * child.operations
+				result.invocations += repeats * child.invocations
+				if result.operations > state.MaxOperations || result.invocations > state.MaxInvocations {
+					return work{operations: state.MaxOperations + 1, invocations: state.MaxInvocations + 1}
+				}
 			}
 		}
 		cache[ref] = result

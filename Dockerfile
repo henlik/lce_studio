@@ -3,6 +3,7 @@ WORKDIR /src/web
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
+COPY examples/component-designs/ /src/examples/component-designs/
 RUN npm run build
 
 FROM golang:1.25-bookworm AS backend
@@ -11,6 +12,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd/ ./cmd/
 COPY internal/ ./internal/
+COPY examples/source/ ./examples/source/
 RUN CGO_ENABLED=0 go build -trimpath -o /studio ./cmd/studio
 
 FROM debian:bookworm-slim

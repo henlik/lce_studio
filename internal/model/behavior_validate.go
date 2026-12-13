@@ -215,6 +215,23 @@ func validateBehaviorLocal(p ComponentPackage) []ValidationIssue {
 		if node.Component != nil {
 			issues = append(issues, prefixBehaviorIssues(at+".component", ValidateComponentReference(*node.Component))...)
 		}
+		if node.Iteration != nil {
+			if p.SchemaVersion != 3 {
+				add(at+".iteration", "Bounded iteration requires component schema version 3.")
+			}
+			if node.Component == nil {
+				add(at+".iteration", "Bounded iteration requires a pinned pure step component.")
+			}
+			if node.Iteration.MaxIterations < 1 || node.Iteration.MaxIterations > MaxBehaviorIterations {
+				add(at+".iteration.maxIterations", "Iteration bound must be from 1 to 64.")
+			}
+			if mode := node.Iteration.Mode; mode != "" && mode != "until" && mode != "fold" {
+				add(at+".iteration.mode", "Iteration mode must be until or fold.")
+			}
+			if node.Iteration.Trace != "" && node.Iteration.Trace != "summary" {
+				add(at+".iteration.trace", "Iteration trace must be empty or summary.")
+			}
+		}
 		if node.Color != "" && !nodeColor.MatchString(node.Color) {
 			add(at+".color", "Node color must be a six-digit hexadecimal color.")
 		}

@@ -72,7 +72,13 @@ func evaluateOK(t testing.TB, bundle model.ComponentBundle, inputs map[string]mo
 	if err != nil || len(encoded) > MaxResultBytes {
 		t.Fatalf("invalid result evidence: %v, %d bytes", err, len(encoded))
 	}
-	if len(r.Events) != r.Operations+2*r.Invocations {
+	iterations := 0
+	for _, event := range r.Events {
+		if event.Kind == "iteration" {
+			iterations++
+		}
+	}
+	if len(r.Events) != r.Operations+2*r.Invocations+iterations {
 		t.Fatalf("event accounting: %+v", r)
 	}
 	for i, event := range r.Events {

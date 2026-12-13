@@ -7,9 +7,9 @@ function go(offset: number) { const step = props.steps[position.value + offset];
 </script>
 <template>
   <div v-if="steps.length" class="execution-stepper" aria-label="Recorded execution navigation">
-    <button :disabled="position === 0" @click="go(-1)">← Previous event</button>
-    <label>Recorded event<select :value="selected" @change="emit('select',Number(($event.target as HTMLSelectElement).value))"><option v-for="(step,i) in steps" :key="step.index" :value="step.index">{{ i+1 }}. {{ step.kind }} · {{ step.status }}</option></select></label>
-    <button :disabled="position === steps.length-1" @click="go(1)">Next event →</button>
+    <button data-readonly-action :disabled="position === 0" @click="go(-1)">← Previous event</button>
+    <label>Recorded event<select data-readonly-action :value="selected" @change="emit('select',Number(($event.target as HTMLSelectElement).value))"><option v-for="(step,i) in steps" :key="step.index" :value="step.index">{{ i+1 }}. {{ step.kind }} · {{ step.status }}</option></select></label>
+    <button data-readonly-action :disabled="position === steps.length-1" @click="go(1)">Next event →</button>
     <span aria-live="polite">{{ position+1 }} / {{ steps.length }}</span>
     <small>Inspecting recorded evidence; navigation does not issue another command.</small>
   </div>

@@ -16,12 +16,21 @@ type Budget struct {
 	reserved work
 	receipts int
 	effects  int
+	limits   EvaluationLimits
+}
+
+func (b *Budget) effectiveLimits() EvaluationLimits {
+	if b.limits.Operations == 0 {
+		return LimitsForProfile("")
+	}
+	return b.limits
 }
 
 // AccountPure includes outer pure decisions in the shared experiment budget.
 // Failed state decisions already reserve their work in this same budget.
 func (b *Budget) AccountPure(operations, invocations int) error {
-	if operations < 0 || invocations < 0 || b.reserved.operations+operations > MaxOperations || b.reserved.invocations+invocations > MaxInvocations {
+	limits := b.effectiveLimits()
+	if operations < 0 || invocations < 0 || operations > limits.Operations-b.reserved.operations || invocations > limits.Invocations-b.reserved.invocations {
 		return fmt.Errorf("%w: shared decision work budget exceeded", ErrLimit)
 	}
 	b.reserved.operations += operations
@@ -89,12 +98,12 @@ func NewSession(ctx context.Context, lock model.StateMachineLock, instances []mo
 		return nil, fmt.Errorf("invalid data union at %s: %s", issues[0].Path, issues[0].Message)
 	}
 	if budget == nil {
-		budget = &Budget{}
+		budget = &Budget{limits: LimitsForProfile(lock.Machine.EvaluationProfile)}
 	}
-	e := &engine{ctx: ctx, machine: lock.Machine, contracts: contracts, commands: map[string]model.StateCommand{}, work: map[string]work{}, instances: map[string]*ownedInstance{}, order: []string{}, shared: budget, session: true,
-		result: Result{EngineVersion: Version, MachineHash: lock.Digest, Instances: []InstanceResult{}, Steps: []StepResult{}, Expectations: []ExpectationResult{}}}
+	e := &engine{ctx: ctx, machine: lock.Machine, contracts: contracts, limits: LimitsForProfile(lock.Machine.EvaluationProfile), commands: map[string]model.StateCommand{}, work: map[string]work{}, instances: map[string]*ownedInstance{}, order: []string{}, shared: budget, session: true,
+		result: Result{EngineVersion: versionForProfile(lock.Machine.EvaluationProfile), MachineHash: lock.Digest, Instances: []InstanceResult{}, Steps: []StepResult{}, Expectations: []ExpectationResult{}}}
 	for _, command := range lock.Machine.Commands {
-		e.commands[command.Name], e.work[command.Name] = command, expandedWork(command.Decision)
+		e.commands[command.Name], e.work[command.Name] = command, expandedWorkForLimits(command.Decision, e.limits)
 	}
 	for _, instance := range instances {
 		if err := ctx.Err(); err != nil {
@@ -130,9 +139,18 @@ func (s *Session) Apply(ctx context.Context, index int, step model.StateStep, ad
 	if s.steps >= 64 || index < 0 || index >= 64 {
 		return fail(fmt.Errorf("%w: at most64 indexed session steps", ErrLimit))
 	}
-	validation := model.StateScenario{SchemaVersion: 1, Name: "Incremental session", Instances: s.initial, Steps: []model.StateStep{step}, Expected: []model.StateExpectation{}}
-	if issues := model.ValidateStateScenario(s.lock, validation); len(issues) > 0 {
-		return fail(fmt.Errorf("invalid step at %s: %s", issues[0].Path, issues[0].Message))
+	if s.engine.compiled != nil {
+		// A streaming chunk already owns a frozen, validated machine. Validate
+		// only the new command values instead of rehashing its entire portable
+		// closure on every tick. The ordinary finite-session path is unchanged.
+		if err := s.validateStreamStep(step); err != nil {
+			return fail(err)
+		}
+	} else {
+		validation := model.StateScenario{SchemaVersion: 1, Name: "Incremental session", Instances: s.initial, Steps: []model.StateStep{step}, Expected: []model.StateExpectation{}}
+		if issues := model.ValidateStateScenario(s.lock, validation); len(issues) > 0 {
+			return fail(fmt.Errorf("invalid step at %s: %s", issues[0].Path, issues[0].Message))
+		}
 	}
 	e := s.engine
 	e.ctx, e.admit = ctx, admit

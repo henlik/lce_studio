@@ -1,0 +1,12 @@
+{
+  "archive_extracted_outside_sdl_repository": true,
+  "checksums_verified": true,
+  "standard_library_tests_passed": 23,
+  "full_project_requests_passed": 4320,
+  "cli_smoke_passed": true,
+  "fresh_jupyter_kernel_run_all_passed": true,
+  "executed_notebook_code_cells": 21,
+  "notebook_errors": 0,
+  "svg_rendered_in_browser": true,
+  "note": "The executed notebook and generated evidence were copied back from the independently extracted package; the final ZIP adds this verification record and updated checksums."
+}

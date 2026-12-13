@@ -1,6 +1,342 @@
 # Hospital reception: top-down reusable design guide
 
-Design baseline: 12 November 2026. LCE Studio 0.8 adds an executable reference workflow following this design; use [HOSPITAL_RECEPTION_REPLICATION.md](HOSPITAL_RECEPTION_REPLICATION.md) to run and recreate it. This is a software model, not a clinical treatment protocol or deployed reception application. All scenario data should be synthetic.
+Worked example updated: 18 November 2026. Open **Engineering → Components →
+Interface & behavior → Document → Hospital reception example**, or import
+[hospital-reception.json](../examples/component-designs/hospital-reception.json)
+with **Document → Open workspace JSON**. Export an existing model first if you want a
+separate copy; pending editor buffers must be applied or retained through
+**Document → Export recovery copy** before replacing the workspace.
+
+The example opens in **Design → Process flow**. **Design**, **Implement** and
+**Verify** retain one canvas or editor for the selected responsibility. Task,
+selection, viewport and valid walkthrough progress are restored when you return.
+
+This example starts with the reception contract and decomposes it into smaller
+responsibilities. Entry routing and the observation-history state owner have
+independent executable examples. The complete reception remains a design draft:
+clinical tasks, external database operations, queue/booth integration and joint
+hierarchical orchestration are explicit implementation obligations. Use
+synthetic patients only. Treatment choices remain clinician-authorized actions
+under hospital policy; the example specifies no drug, dose or fever threshold.
+
+## Walkthrough: design this reception from the outside in
+
+### Step 1 — State the component's responsibility
+
+Select **Hospital reception**, choose **Component properties**, and read
+**Purpose & expected outcome**. Its responsibility is:
+
+> Accept an arrival and maintain responsibility until an ECU handoff, an accepted
+> consultation handoff, or an explicit alternative disposition is recorded.
+
+The root starts from an arrival/case reference and a clinical assessment. National
+ID is collected later in routine intake. An emergency must be able to enter
+before identity, payment or normal registration is complete. Acuity-based
+prioritization is the clinical input to this software design, rather than a
+diagnosis inferred by the routing component. See [WHO's triage tool](https://www.who.int/tools/triage).
+
+Keep **patient**, **medical record**, **reception case**, **queue ticket** and
+**encounter** distinct. One patient can have many encounters, and one encounter
+can have many observations. ECU is the configured emergency receiving unit in
+this example; its actual service and acceptance process belong to the hospital.
+
+### Step 2 — Declare the two routes before their internals
+
+```mermaid
+flowchart TD
+  A[Arrival and clinical assessment] --> B{Emergency identified?}
+  B -->|Yes| E[Immediate ECU handoff]
+  E --> EA[Deferred identity, encounter and payment administration]
+  B -->|No| Q[Issue ticket and wait]
+  Q --> C[Call number and assign booth]
+  C --> I[Patient presents ID at that booth]
+  I --> M{Medical record lookup}
+  M -->|One confirmed match| N[Use existing patient and medical record]
+  M -->|Confirmed no match| R[Register from validated National ID]
+  M -->|Unavailable or ambiguous| X[Retry or assisted identity review]
+  N --> O[Create encounter]
+  R --> O
+  O --> P[Attach applicable payment policy]
+  P --> V[Append vital observations and update latest view]
+  V --> F{Fever identified by clinical assessment?}
+  F -->|Yes| T[Record encounter fever-arrival tag]
+  T --> H[Clinician-authorized fever protocol task]
+  F -->|No| D[Clinical disposition for consultation]
+  H --> D
+  H -->|Reassessment when requested| V
+  D --> S[Reserve eligible available doctor]
+  S -->|None available| W[Wait with explicit reason and reassess]
+  W --> S
+  S -->|Reservation accepted| K[Receiving doctor accepts handoff]
+```
+
+These arrows are present in **Design → Process flow**. Each
+responsibility step references a child occurrence; decision diamonds show labeled outcomes,
+wait steps show pauses, and repeat/interrupt arrows show revisits and emergency
+preemption. **Design → Value connections** contains ownership and typed value
+connections. **Implement → Workflow implementation** opens a separately authored executable
+workflow, with its own task/provider bindings. Emergency escalation must also
+be possible while waiting, identifying the patient, taking vitals or awaiting a doctor.
+It cancels or releases obsolete routine work without erasing its history.
+
+Open **Verify → Process walkthrough** and choose **Start design walkthrough**
+to highlight a path. This mode is read-only. At a decision, choose
+the outcome you want to explore. At a wait, choose **Acknowledge wait** before
+following its continuation; an explicit emergency interrupt can bypass that
+pause. The chosen path is shown below the diagram. This walkthrough inspects
+the authored design; it does not evaluate conditions or execute clinical tasks.
+
+Select a responsibility step and choose **Open responsibility**, or choose
+**Open current responsibility** from the walkthrough, to inspect its own task.
+Use **Design → Process flow** for its detailed plan. Routine intake shows conditional medical-record creation;
+Clinical readiness shows observation/reassessment loops; Consultation dispatch
+shows availability, reservation, acceptance and release; Emergency handoff shows
+ECU acceptance and deferred administration.
+
+For a component you create yourself, choose **Plan responsibilities**, enter its
+name and purpose, and select **Create component**. **Design → Process flow** opens an empty canvas.
+Choose **Start**, **Responsibility**, **Decision**, **Wait** or **End** in the
+canvas palette, then click where the step belongs; dragging from the palette
+also places a step. Drag a step to rearrange it. Select a step to edit its label,
+kind and owned responsibility in the panel inside the canvas. Placing a
+**Responsibility** already creates its owned placeholder; there is no second
+creation step. The panel offers **Calculate**, **Remember state**, **Coordinate
+tasks**, **Route messages**, **Define data** and **Decompose**. The selected task
+opens the child's implementation directly. **Decompose** starts a smaller process
+plan; **Calculate** starts its pure calculation editor.
+
+Use the canvas **Reuse component** picker to add a new owned occurrence from a
+reusable definition. **Call an owned responsibility** instead adds another step
+for an existing occurrence, as with repeated vital capture. Linking or resolving
+a definition preserves the occurrence's identity and declared boundary.
+
+Drag a step's output handle to another step's input handle to draw an arrow.
+You can also select an output handle and then select the target. Select the
+arrow to configure its condition label and sequence, branch, repeat or interrupt
+kind. **+ Successor** on a selected step adds a connected next step. Escape
+cancels a placement/connection or closes the panel. Delete removes the selected
+step or arrow when you are not typing. **Settings → Arrange automatically**
+resets the layout; zoom, fit and expand controls remain above the canvas. Field
+changes commit when the control changes; pending Advanced JSON requires its
+own explicit application.
+
+Flow nodes and edges are saved and exported with the component document.
+Positions are editor metadata: moving a step does not change routing, semantic
+hashes or the validity of existing test evidence. **Design → Value connections**
+shows occurrence boundaries, public bindings and typed connection handles.
+
+The deferred emergency-administration task stays open after care has started.
+It later reconciles provisional identity/encounter information and attaches the
+payment policy. Sending a request to ECU is distinct from a receiving team's
+acceptance; an unavailable receiving unit requires an explicit alternate process.
+
+### Step 3 — Decompose the component
+
+Open **Design → Value connections** to inspect ownership. The supplied document has
+these responsibility boundaries:
+
+```text
+Hospital reception
+├── Entry routing                       implemented pure decision
+├── Routine intake
+│   ├── Ticket issuance                  placeholder
+│   ├── Booth call                       placeholder
+│   ├── Identity presentation            placeholder
+│   ├── Medical record lookup            placeholder
+│   ├── Medical record registration      placeholder
+│   ├── Encounter creation               placeholder
+│   └── Payment policy attachment        placeholder
+├── Clinical readiness
+│   ├── Capture vitals                   placeholder
+│   ├── Observation history              implemented bounded state experiment
+│   ├── Fever-arrival tag                placeholder
+│   ├── Clinician protocol authorization placeholder
+│   └── Clinical release                 placeholder
+├── Consultation dispatch
+│   └── Eligibility, reservation, acceptance, waiting and dispatch responsibilities
+└── Emergency handoff
+    └── Direct ECU handoff, receiving acceptance and deferred administration
+```
+
+Return to **Design → Process flow**, select a step, then choose **Open
+responsibility** to descend. In **Value connections**, select its card and choose
+**Open responsibility**. Use the breadcrumbs or **Return to parent** to return.
+The **Reusable components** outline opens a definition directly; editing it
+affects every occurrence that references it. Each definition retains its last
+task and canvas context. New implementations open the capability you chose.
+
+Unresolved responsibilities are intentional. Their names and declared ports
+describe what must be supplied; they do not execute a hidden implementation.
+Select its flow step and choose an implementation task in the canvas panel,
+or choose a reusable definition and **Resolve responsibility**. For occurrence
+ports and typed wires, use **Design → Value connections**. Its child inspector
+contains the declared ports, reusable definition and **Choose implementation**
+action. Resolution preserves its occurrence ID and wires.
+
+### Step 4 — Implement only the capabilities each boundary needs
+
+Choose **Implement → Add capability** to add a capability to the current owner.
+These capabilities describe the same component, rather than separate levels:
+
+| View | Reception example |
+| --- | --- |
+| Inputs & calculations | Public arrival/assessment inputs and handoff outputs; pure routing and readiness calculations |
+| Data | Arrival, patient link, medical-record reference, ticket, booth call, encounter, policy binding, observations, encounter tags and doctor assignment |
+| State | Current stage, ticket/call status, identity resolution, encounter reference, append-only observation history, latest projection and outstanding administration |
+| Messages | Ticket issued/called, identity resolved, encounter opened, policy attached, vitals recorded, clinical review requested, emergency escalated and handoff accepted |
+| Workflow implementation | A separately authored executable task workflow with provider bindings and independent scenarios |
+
+Open **Implement → Data** on the root to inspect the supplied records. Add State,
+Messages or Workflow only when implementing their responsibilities. The authored
+process plan is available in **Design → Process flow**, while implementation obligations
+remain in the root description. A child only needs the aspects relevant
+to its responsibility. For example, the pure Entry routing leaf needs no owned
+clinical history, while Observation history owns measurements and revisions.
+
+### Step 5 — Refine routine intake
+
+Write these commands and outcomes into the relevant child contracts before
+implementing their adapters:
+
+1. `IssueTicket(caseId, requestId)` returns one ticket. The public display number
+   is local to its queue/session, rather than a patient identifier.
+2. `CallTicket(ticketId, boothId)` records the appointed booth. The patient waits
+   until called and presents at that booth before identity capture.
+3. `ResolveIdentity(issuer, nationalId)` distinguishes **one confirmed match**,
+   **confirmed no match**, **ambiguous** and **lookup unavailable**. Only confirmed
+   absence enters duplicate-safe registration. A database timeout cannot create
+   a new patient as though no record existed. If the patient is already known but
+   lacks a local medical record, create that record linked to the same patient.
+4. `OpenEncounter(caseId, patientRef, requestId)` creates or returns the encounter
+   for this arrival. Repeating the request must not create another encounter.
+5. `AttachPaymentPolicy(encounterRef, policyId, policyVersion, disposition)`
+   records the applicable decision **before routine vitals capture**. Selecting
+   a payment policy is separate from collecting payment. Unresolved policy work
+   has an explicit status and cannot block emergency escalation.
+
+The patient registry is an external dependency. Reception owns its case and
+references the patient's medical record; it does not copy or own the entire
+hospital record database.
+
+### Step 6 — Refine repeated vital signs
+
+Navigate to **Clinical readiness → Observation history → State**. Choose the
+**Execution** ribbon and **Run scenario** to run the supplied independent state
+experiment. The companion machine/scenario is also portable under
+`examples/reception/vital-history*.json`.
+
+Run it without a server or database:
+
+```sh
+go run ./cmd/statecheck --run examples/reception/vital-history.run.json
+```
+
+To reuse this leaf in a different design, choose **Import reusable components**
+and select
+[vital-history.component.json](../examples/reception/vital-history.component.json).
+Its data contract, decision dependency and state scenario travel with it.
+
+The storage contract is append-only: recording a new reading does not overwrite
+the earlier observation. For this example, latest means greatest measurement
+time, with accepted append order breaking equal-time ties. A late-arriving older
+reading is retained without replacing a newer measurement in the main view.
+Recorded time and measurement time are separate facts.
+
+| Observation event | Retained history | Main view |
+| --- | --- | --- |
+| First temperature observation A | A | A |
+| Newer temperature observation B | A, B | B |
+| Observation C arrives later but was measured before B | A, B, C | B |
+| Retry the same accepted command | A, B, C | B |
+
+The bounded state example uses one stream per encounter and observation code.
+Repeat the pattern for temperature, pulse and other codes; the main vitals panel
+selects the latest valid reading for **each** code. The doctor can open the
+encounter's full history, including measurement time, unit, recorder and ordering.
+There is no fabricated zero reading before the first observation. This experiment
+has finite collection/state budgets; it supplies no live database or arbitrary
+query engine.
+
+### Step 7 — Separate a fever-arrival fact from the latest reading
+
+The Fever review and protocol child declares the following behavior:
+
+1. Record the observation and an explicit clinical assessment.
+2. When the presenting assessment identifies fever, add an encounter-scoped tag
+   such as `fever_on_arrival`, referencing the source observation and assessor.
+   Add it once for that encounter/assessment. Fever first identified later has
+   its own time-scoped assessment rather than rewriting the arrival history.
+3. Request the hospital's approved fever/stabilization protocol task and record
+   clinician authorization, protocol version, actions and disposition.
+4. Append reassessment observations when requested.
+5. Retain the arrival tag even if a later reading no longer indicates fever.
+
+`fever_on_arrival` describes why this encounter began; the latest temperature
+describes the current measured value. Neither is a permanent patient attribute.
+The workflow records a clinician's decision about consultation or escalation;
+it does not prescribe from a temperature value or require automatic temperature
+normalization before consultation.
+
+### Step 8 — Refine consultation dispatch
+
+The dispatch contract first selects an **eligible** doctor for the required
+service, then reserves available capacity atomically, then obtains the receiving
+doctor's acceptance. A displayed "available" flag is insufficient when two
+receptions are assigning patients concurrently.
+
+If nobody is available, retain the patient in an explicit waiting state with a
+reason. If a reservation fails, refresh availability and retry or request manual
+dispatch. If the patient becomes an emergency during this wait, use the emergency
+interrupt and release any obsolete reservation. Reception completes on accepted
+handoff, rather than merely sending a notification.
+
+### Step 9 — Test an implemented leaf while its parent remains a draft
+
+Select **Entry routing**, open **Verify → Overview**, and choose **Check design**.
+Then open **Component contract → Run component tests**. Its four
+independent expectations are:
+
+| Assessment recorded | Emergency identified | Route | Routine allowed |
+| --- | --- | --- | --- |
+| No | No | awaitAssessment | No |
+| Yes | No | routine | Yes |
+| No | Yes | emergency | No |
+| Yes | Yes | emergency | No |
+
+From **Hospital reception → Verify → Overview**, open **Observation history ·
+State experiment** to run that owner's scenario separately. On **Hospital
+reception**, **Check design** should report a structurally valid draft and visible
+publication/execution obligations. The full root is not a runnable pure hierarchy;
+root workflow execution is not implied by passing leaf tests.
+
+Write further acceptance cases before implementing the remaining children:
+existing patient, genuinely new patient, ambiguous identity, registry outage,
+duplicate requests, emergency at arrival, emergency while waiting, repeated
+vitals, late observations, retained fever tag after reassessment, unavailable
+doctors, and concurrent attempts to reserve the same doctor.
+
+### Step 10 — Continue downward, then assemble upward
+
+Choose the next placeholder, define its boundary, add only its relevant aspects,
+implement through supported primitives or explicit human/adapter contracts, and
+test it independently. Resolve the placeholder without replacing its occurrence.
+Repeat up through Routine intake, Clinical readiness and the Reception root.
+That is where top-down design meets bottom-up reuse.
+
+Use **Document → Export workspace** for the complete component model and scenarios,
+and **Document → Export recovery copy** for unapplied editor buffers and saved
+task/canvas context. Configuration-language
+round trips and a deployed hospital application are later work.
+
+## Architecture reference and earlier workflow
+
+The remaining sections give the broader architecture behind this example. The
+earlier [executable workflow replication guide](HOSPITAL_RECEPTION_REPLICATION.md)
+is a separate reference: it accepts identity earlier, represents vitals by
+references/assessment flags, and applies payment policy later. It does not yet
+implement the repeated-observation history or this exact routine-intake order.
+Its standalone editor paths remain reference instructions; use the walkthrough
+above for the shared component workspace.
 
 ## 1. Name the boundary before drawing the process
 
@@ -66,12 +402,12 @@ flowchart TD
   B -->|Yes| E[Emergency handoff]
   B -->|No| Q[Issue and call queue ticket]
   Q --> I[Resolve identity and affiliation]
-  I --> N[Open encounter and record vitals]
+  I --> P[Open encounter and attach payment policy]
+  P --> N[Append vitals and update latest view]
   N --> C{Clinical release?}
   C -->|Pending| R[Clinical review and reassessment]
   R --> C
-  C -->|Released| P[Apply payment policy]
-  P --> D[Reserve doctor and obtain handoff acceptance]
+  C -->|Released| D[Reserve doctor and obtain handoff acceptance]
   R -->|Emergency escalation| E
 ```
 
@@ -324,21 +660,27 @@ Do not label an unresolved placeholder executable. A future application or syste
 
 | Work | Current path | Limit |
 | --- | --- | --- |
-| Top-down workflow and contracts | Workflows: portable root contract, typed tasks, exact decisions and owners | Workflow-local hierarchy; no common project/system tree or nested workflow calls |
-| Shared types and relationship fixtures | Data → New data contract → add records/entities → check fixtures → install/export | Flat required scalar records; no SQL generation or live patient database |
-| Pure rules and nested reuse | Components → New definition → Typed interface / Composition / Evaluate & test → install/export | Sixteen pure operations; bounded acyclic composition, no effects |
-| Owned transitions and retries | State → New state machine → Ownership & handlers / Scenario & expectations | Bounded finite experiments, not deployed state services |
-| Human/adapter tasks and workflow routing | Workflows: pause for typed responses, route automatically and interrupt stale work | Finite synthetic experiments, no live clinical services or authorization enforcement |
-| Owner-to-owner handoff failures | Messages → New message model → Owners & routes / Delivery scenario | Explicit steps and bounded owners; no automatic broker |
+| Top-down component design | Document → Hospital reception example → Design → Process flow | Shared component document, declared boundaries and child placeholders; joint stateful hierarchy execution remains unavailable |
+| Workflow contracts | Implement → Workflow implementation, then Verify; standalone Workflows inspection also remains | Independently authored workflow-local execution; no automatic process-plan conversion, nested workflow calls or live clinical services |
+| Shared types and relationship fixtures | Implement → Data, then Verify for fixtures | Flat required scalar records; no SQL generation or live patient database |
+| Pure rules and nested reuse | Implement → Inputs & calculations; Verify for local or component contract tests | Sixteen pure operations; bounded acyclic composition, no effects |
+| Owned transitions and retries | Implement → State, then Verify for scenario/expectations | Bounded finite experiments, not deployed state services |
+| Human/adapter tasks and workflow routing | Implement → Workflow implementation, then Verify for explicit responses and interrupts | Finite synthetic experiments, no live clinical services or authorization enforcement |
+| Owner-to-owner handoff failures | Implement → Messages, then Verify for delivery scenarios | Explicit steps and bounded owners; no automatic broker |
 | Resource/deployment experiments | Design, Deployment and Experiments | Separate timed model; not coupled to these reception decisions yet |
 
 The complete pure leaf catalog is: `identity`, `equal`, `less_than`, `less_or_equal`, `and`, `or`, `not`, `select`, `add`, `subtract`, `concat`, `record_make`, `record_get`, `collection_count`, `collection_at`, `collection_append`. Literals, ports, bindings and nested component calls are modeling constructs, not extra pure primitive operations.
 
-The workflow increment connects tasks, pure decisions and modeled ownership in one executable artifact. The broader project/system registry, live external adapters, nested workflow calls and generated applications remain separate capabilities. This reference design supplies acceptance criteria for extending them.
+The shared component document now gives these responsibilities a common authoring
+identity and hierarchy. The existing workflow engine connects tasks, pure
+decisions and modeled ownership in one independent executable artifact. A broader
+project/system registry, live external adapters, nested workflow calls and
+generated applications remain separate capabilities. This reference design
+supplies acceptance criteria for extending them.
 
 ## Sources and implementation contracts
 
-1. WHO, [Interagency Integrated Triage Tool](https://www.who.int/tools/triage), accessed 12 November 2026. Supports acuity prioritization; the software interruption model above is our engineering design derived from that requirement.
+1. WHO, [Interagency Integrated Triage Tool](https://www.who.int/tools/triage), checked 17 November 2026. Supports acuity prioritization; the software interruption model above is our engineering design derived from that requirement.
 2. HL7 FHIR R5, [Encounter](https://hl7.org/fhir/R5/encounter.html). Reference for distinguishing the care interaction from the patient identity.
 3. HL7 FHIR R5, [Observation](https://hl7.org/fhir/R5/observation.html). Reference for separately represented measurements and observations.
 4. LCE [design hierarchy](DESIGN_HIERARCHY.md), [composition](COMPOSITION_CONTRACT.md), [data](DATA_CONTRACT.md), [state](STATE_CONTRACT.md), [delivery](DELIVERY_CONTRACT.md), and [component authoring](COMPONENT_SDK.md) contracts. These and the source code define current execution support.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {blueprint, capabilities, capabilityLocation, workspaceLocation, canOpenCapability, milestones} from '../src/studioBlueprint.ts';
 
 test('all existing editors retain one canonical destination under the intended parent', () => {
-  const groups = {components:['definitions','components','data','state','messages','workflows'],design:['system','inspection'],simulation:['plan','design','deployment','results']};
+  const groups = {components:['definitions'],design:['system','inspection'],simulation:['plan','design','deployment','results']};
   for (const [group, views] of Object.entries(groups)) for (const view of views) {
     const matches = capabilities.filter(c => c.view === view);
     assert.equal(matches.length, 1, view);
@@ -11,6 +11,13 @@ test('all existing editors retain one canonical destination under the intended p
     assert.equal(capabilityLocation(matches[0]!.id)?.plane.id, 'engineering');
     assert.ok(canOpenCapability(matches[0]!));
   }
+  for (const aspect of ['interface','data','state','messages','workflow']) {
+    const matches=capabilities.filter(c=>c.aspect===aspect);
+    assert.equal(matches.length,1,aspect);
+    assert.equal(matches[0]!.view,'component-workspace');
+    assert.equal(capabilityLocation(matches[0]!.id)?.group.id,'components');
+  }
+  assert.equal(workspaceLocation('component-workspace'),'component-behavior');
   assert.equal(workspaceLocation('blueprint'), undefined);
 });
 

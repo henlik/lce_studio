@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { authenticatedFetch as fetch } from './auth-client.mjs';
 // Exercises the real Go HTTP API. Use a disposable database when running this
 // suite: it removes its own project but run snapshots are intentionally retained.
 import assert from 'node:assert/strict';

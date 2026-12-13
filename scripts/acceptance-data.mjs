@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { authenticatedFetch as fetch } from './auth-client.mjs';
 // Independent references for versioned data contracts and pure structured values.
 // Use a disposable database: immutable definitions and validation evidence remain.
 import assert from 'node:assert/strict';

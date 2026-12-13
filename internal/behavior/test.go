@@ -32,6 +32,7 @@ func Test(ctx context.Context, bundle model.ComponentBundle) (TestResult, error)
 	}
 	definition := prepared.components[prepared.root].definition
 	result := TestResult{Passed: len(definition.Tests) > 0, Cases: []CaseResult{}}
+	caseBytes := 0
 	for _, tc := range definition.Tests {
 		if err := ctx.Err(); err != nil {
 			return TestResult{}, fmt.Errorf("$: test %s: %w", tc.Name, err)
@@ -49,12 +50,17 @@ func Test(ctx context.Context, bundle model.ComponentBundle) (TestResult, error)
 		}
 		result.Passed = result.Passed && caseResult.Passed
 		result.Cases = append(result.Cases, caseResult)
-		encoded, err := json.Marshal(result)
+		encoded, err := json.Marshal(caseResult)
 		if err != nil {
 			return TestResult{}, fmt.Errorf("$: encode test result: %w", err)
 		}
-		if len(encoded) > MaxResultBytes {
-			return TestResult{}, fmt.Errorf("$: %w: serialized test result exceeds %d bytes", ErrLimit, MaxResultBytes)
+		caseBytes += len(encoded)
+		header, err := json.Marshal(TestResult{Passed: result.Passed, Cases: []CaseResult{}})
+		if err != nil {
+			return TestResult{}, fmt.Errorf("$: encode test result metadata: %w", err)
+		}
+		if len(header)+caseBytes+len(result.Cases)-1 > prepared.limits.ResultBytes {
+			return TestResult{}, fmt.Errorf("$: %w: serialized test result exceeds %d bytes", ErrLimit, prepared.limits.ResultBytes)
 		}
 	}
 	if err := ctx.Err(); err != nil {

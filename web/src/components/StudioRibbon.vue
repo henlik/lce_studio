@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch, useId } from 'vue';
 import DesignOrientation from './DesignOrientation.vue';
+import ComponentTaskToolbar from './ComponentTaskToolbar.vue';
+import type { ComponentTaskView } from '../composables/useComponentTask';
 const props = withDefaults(defineProps<{
   workspace: string; active: string; structure?: string[]; behavior?: string[]; execution?: string[];
-  title?: string; structureLabel?: string;
+  title?: string; structureLabel?: string; embedded?: boolean; views?: readonly ComponentTaskView[];
 }>(), { structure: () => [], behavior: () => [], execution: () => [], structureLabel: 'Structure' });
 const emit = defineEmits<{ select: [tab: string] }>();
 const id = 'ribbon-' + useId().replace(/:/g, '');
@@ -37,7 +39,8 @@ function keys(event:KeyboardEvent) {
 defineExpose({ show:choose });
 </script>
 <template>
-  <section class="studio-ribbon" :class="{collapsed}" :aria-label="workspace + ' commands'">
+  <ComponentTaskToolbar v-if="embedded" :active="active" :views="views || []" @select="emit('select', $event)"><slot name="commands" /><slot name="advanced" /></ComponentTaskToolbar>
+  <section v-else class="studio-ribbon" :class="{collapsed}" :aria-label="workspace + ' commands'">
     <div v-if="title || $slots.status" class="ribbon-document"><strong>{{ title }}</strong><slot name="status" /></div>
     <div class="ribbon-navigation">
       <div role="tablist" :aria-label="workspace + ' ribbon'" class="ribbon-tablist" @keydown="keys">

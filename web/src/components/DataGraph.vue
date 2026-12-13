@@ -244,7 +244,7 @@ watch([bounds,zoom,expanded],()=>void nextTick(placeEditor));
       <span>Click a card or connection to configure it here. Drag cards to arrange.</span>
     </div>
     <div v-if="connectionSource!==null" class="connection-prompt" role="status">Connect from <strong>{{ contract.entities[connectionSource]?.name }}</strong>: choose the target entity on the canvas.<button @click="emit('cancel-connect')">Cancel connection</button></div>
-    <div v-if="orphanRelationships.length" class="unresolved-links"><span>Unresolved connections:</span><button v-for="r in orphanRelationships" :key="r.index" @click="select('relationship',r.index)">{{ r.name || 'Unnamed relationship' }} · Fix endpoints</button></div>
+    <div v-if="orphanRelationships.length" class="unresolved-links"><span>Unresolved connections:</span><button data-readonly-action v-for="r in orphanRelationships" :key="r.index" @click="select('relationship',r.index)">{{ r.name || 'Unnamed relationship' }} · Fix endpoints</button></div>
     <div ref="stage" class="canvas-stage">
     <div ref="viewport" class="graph-scroll canvas-viewport" @scroll="placeEditor">
 

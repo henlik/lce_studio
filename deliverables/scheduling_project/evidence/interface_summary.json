@@ -1,0 +1,120 @@
+{
+  "cli_subprocess_checks": 10,
+  "all_passed": true,
+  "checks": [
+    {
+      "case": "ok",
+      "arguments": [
+        "-a",
+        "rm"
+      ],
+      "expected_process_exit": 0,
+      "actual_process_exit": 0,
+      "status": "schedulable",
+      "mathematical_exit": 0,
+      "complete": true
+    },
+    {
+      "case": "partition",
+      "arguments": [
+        "-a",
+        "edf",
+        "-m",
+        "2"
+      ],
+      "expected_process_exit": 1,
+      "actual_process_exit": 1,
+      "status": "partition_failed",
+      "mathematical_exit": 1,
+      "complete": true
+    },
+    {
+      "case": "unsupported",
+      "arguments": [
+        "-a",
+        "rm"
+      ],
+      "expected_process_exit": 2,
+      "actual_process_exit": 2,
+      "status": "unsupported",
+      "mathematical_exit": 2,
+      "complete": true
+    },
+    {
+      "case": "negative",
+      "arguments": [
+        "-a",
+        "rm"
+      ],
+      "expected_process_exit": 3,
+      "actual_process_exit": 3,
+      "status": "unschedulable_analytical",
+      "mathematical_exit": 3,
+      "complete": true
+    },
+    {
+      "case": "miss",
+      "arguments": [
+        "-a",
+        "edf"
+      ],
+      "expected_process_exit": 4,
+      "actual_process_exit": 4,
+      "status": "unschedulable_simulated",
+      "mathematical_exit": 4,
+      "complete": true
+    },
+    {
+      "case": "invalid",
+      "arguments": [
+        "-a",
+        "rm"
+      ],
+      "expected_process_exit": 5,
+      "actual_process_exit": 5
+    },
+    {
+      "case": "ok",
+      "arguments": [
+        "-a",
+        "rm",
+        "--diagnostic-horizon",
+        "12"
+      ],
+      "expected_process_exit": 5,
+      "actual_process_exit": 5,
+      "status": "witness_complete",
+      "mathematical_exit": null,
+      "complete": false
+    },
+    {
+      "arguments": [
+        "--help"
+      ],
+      "expected_process_exit": 0,
+      "actual_process_exit": 0
+    },
+    {
+      "arguments": [],
+      "expected_process_exit": 5,
+      "actual_process_exit": 5
+    },
+    {
+      "arguments": [
+        "TASKFILE",
+        "-a",
+        "edf",
+        "-m",
+        "0"
+      ],
+      "expected_process_exit": 5,
+      "actual_process_exit": 5
+    }
+  ],
+  "svg_checks": [
+    "All generated SVG files parse as XML",
+    "Dense diagnostic disclosure remains visible",
+    "Escaped SVG title",
+    "Analytical results do not invent bars"
+  ]
+}

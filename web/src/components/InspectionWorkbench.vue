@@ -76,7 +76,7 @@ onMounted(async () => { await autosave.ready; await refresh(); });
     <p v-if="error" role="alert" class="inspection-error">{{ error }} <button @click="refresh">Reload pack</button></p>
     <p aria-live="polite">{{ busy ? `Running: ${busy}` : notice || 'Choose an exercise, open its design, or run the inspection suite.' }}</p>
     <div class="inspection-layout">
-      <aside aria-label="Inspection exercises"><button v-for="item in visible" :key="item.id" :class="{active:selected === item.id}" @click="selected = item.id"><small>{{ item.workspace }} · {{ results[item.id] ? results[item.id].passed ? 'PASS' : 'FAIL' : 'NOT RUN' }}</small><strong>{{ item.name }}</strong></button></aside>
+      <aside aria-label="Inspection exercises"><button data-readonly-action v-for="item in visible" :key="item.id" :class="{active:selected === item.id}" @click="selected = item.id"><small>{{ item.workspace }} · {{ results[item.id] ? results[item.id].passed ? 'PASS' : 'FAIL' : 'NOT RUN' }}</small><strong>{{ item.name }}</strong></button></aside>
       <article v-if="current">
         <h3>{{ current.name }}</h3><p>{{ current.covers }}</p>
         <div class="inspection-controls"><button :disabled="!!busy" @click="emit('open',current)">Open design in {{ current.workspace }}</button><button :disabled="!!busy" @click="run(current)">Run this check</button><button @click="downloadWorkflow(current.body, current.id + '.json')">Export exercise</button></div>

@@ -282,9 +282,13 @@ func runGraph(ctx context.Context, plan Plan, inputs []Inputs, runtime *scenario
 		return Report{}, err
 	}
 	// Re-derive order and input requirements; never trust a caller-supplied schedule.
+	legacyWorkflow := plan.EngineVersion == LegacyUnifiedVersion
 	plan, err := PrepareUnified(plan.Tasks, plan.Links, plan.Channels, plan.Workflows)
 	if err != nil {
 		return Report{}, err
+	}
+	if legacyWorkflow && len(plan.Workflows) > 0 {
+		plan.EngineVersion = LegacyUnifiedVersion
 	}
 	values := map[string]map[string]model.TypedValue{}
 	seen := map[string]bool{}
@@ -410,7 +414,7 @@ func runGraph(ctx context.Context, plan Plan, inputs []Inputs, runtime *scenario
 				return Report{}, err
 			}
 			result.State = &StateEvidence{Provider: task.State.Provider, Step: step, Instance: snapshot[0]}
-			if plan.EngineVersion == MultiCommandVersion || plan.EngineVersion == MessageVersion || plan.EngineVersion == UnifiedVersion {
+			if plan.EngineVersion == MultiCommandVersion || plan.EngineVersion == MessageVersion || plan.EngineVersion == UnifiedVersion || plan.EngineVersion == LegacyUnifiedVersion {
 				result.State.Command = command.Name
 			}
 			result.Outputs, result.BundleHash = map[string]model.TypedValue{}, task.State.Machine.Digest

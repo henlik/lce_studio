@@ -1,0 +1,1221 @@
+{
+  "schemaVersion": 1,
+  "root": {
+    "packageId": "sdl.analysis.two-task-edf-utilization",
+    "version": "1.0.0",
+    "digest": "af77a922dcff03aaf6bcef77e06bf25e06fbe98786fa0226f7f53d2b3501bea9"
+  },
+  "packages": [
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.analysis.two-task-edf-utilization",
+        "version": "1.0.0",
+        "name": "Two-task EDF implicit-deadline analysis",
+        "description": "Exact EDF feasibility proof for two independent, fully preemptive periodic tasks on one processor with zero overhead, offsets 0 and implicit deadlines D = T. C/D/T must be positive integers \u003c= 1000000. Compares C1*T2 + C2*T1 \u003c= T1*T2 without floating point. Reports the unreduced utilization numerator and denominator; both are 0 for unsupported input. This analytical proof is separate from a finite trace and does not cover arbitrary deadlines or offsets.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "c1",
+              "type": "integer"
+            },
+            {
+              "name": "d1",
+              "type": "integer"
+            },
+            {
+              "name": "t1",
+              "type": "integer"
+            },
+            {
+              "name": "o1",
+              "type": "integer"
+            },
+            {
+              "name": "c2",
+              "type": "integer"
+            },
+            {
+              "name": "d2",
+              "type": "integer"
+            },
+            {
+              "name": "t2",
+              "type": "integer"
+            },
+            {
+              "name": "o2",
+              "type": "integer"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "supported",
+              "type": "boolean"
+            },
+            {
+              "name": "utilizationNumerator",
+              "type": "integer"
+            },
+            {
+              "name": "utilizationDenominator",
+              "type": "integer"
+            },
+            {
+              "name": "analysisComplete",
+              "type": "boolean"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "task1Scope",
+              "component": {
+                "packageId": "sdl.analysis.periodic-task-scope",
+                "version": "1.0.0",
+                "digest": "e6f4d4a134fed74f0938b0eb783ef627122e21989d1fd7be96acb2b64189ae30"
+              },
+              "inputs": {
+                "c": {
+                  "input": "c1"
+                },
+                "d": {
+                  "input": "d1"
+                },
+                "o": {
+                  "input": "o1"
+                },
+                "t": {
+                  "input": "t1"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "id": "task2Scope",
+              "component": {
+                "packageId": "sdl.analysis.periodic-task-scope",
+                "version": "1.0.0",
+                "digest": "e6f4d4a134fed74f0938b0eb783ef627122e21989d1fd7be96acb2b64189ae30"
+              },
+              "inputs": {
+                "c": {
+                  "input": "c2"
+                },
+                "d": {
+                  "input": "d2"
+                },
+                "o": {
+                  "input": "o2"
+                },
+                "t": {
+                  "input": "t2"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              }
+            },
+            {
+              "id": "tasksSupported",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "task1Scope",
+                  "port": "valid"
+                },
+                "right": {
+                  "node": "task2Scope",
+                  "port": "valid"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              }
+            },
+            {
+              "id": "task1Implicit",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "input": "d1"
+                },
+                "right": {
+                  "input": "t1"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              }
+            },
+            {
+              "id": "task2Implicit",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "input": "d2"
+                },
+                "right": {
+                  "input": "t2"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 200
+              }
+            },
+            {
+              "id": "implicitDeadlines",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "task1Implicit",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "task2Implicit",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 200
+              }
+            },
+            {
+              "id": "supported",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "tasksSupported",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "implicitDeadlines",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 200
+              }
+            },
+            {
+              "id": "safeC1",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "trueValue": {
+                  "input": "c1"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 200
+              }
+            },
+            {
+              "id": "safeC2",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "trueValue": {
+                  "input": "c2"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 400
+              }
+            },
+            {
+              "id": "safeT1",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1
+                  }
+                },
+                "trueValue": {
+                  "input": "t1"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 400
+              }
+            },
+            {
+              "id": "safeT2",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1
+                  }
+                },
+                "trueValue": {
+                  "input": "t2"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 400
+              }
+            },
+            {
+              "id": "task1Demand",
+              "op": "multiply",
+              "inputs": {
+                "left": {
+                  "node": "safeC1",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "safeT2",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 400
+              }
+            },
+            {
+              "id": "task2Demand",
+              "op": "multiply",
+              "inputs": {
+                "left": {
+                  "node": "safeC2",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "safeT1",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 600
+              }
+            },
+            {
+              "id": "utilizationNumerator",
+              "op": "add",
+              "inputs": {
+                "left": {
+                  "node": "task1Demand",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "task2Demand",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 600
+              }
+            },
+            {
+              "id": "capacity",
+              "op": "multiply",
+              "inputs": {
+                "left": {
+                  "node": "safeT1",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "safeT2",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 600
+              }
+            },
+            {
+              "id": "fits",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "node": "utilizationNumerator",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "capacity",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 600
+              }
+            },
+            {
+              "id": "verdict",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "fits",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "unschedulable"
+                  }
+                },
+                "trueValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "schedulable"
+                  }
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 800
+              }
+            },
+            {
+              "id": "status",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "unsupported"
+                  }
+                },
+                "trueValue": {
+                  "node": "verdict",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 800
+              }
+            },
+            {
+              "id": "reportedDenominator",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "trueValue": {
+                  "node": "capacity",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 800
+              }
+            }
+          ],
+          "bindings": {
+            "analysisComplete": {
+              "node": "supported",
+              "port": "result"
+            },
+            "status": {
+              "node": "status",
+              "port": "result"
+            },
+            "supported": {
+              "node": "supported",
+              "port": "result"
+            },
+            "utilizationDenominator": {
+              "node": "reportedDenominator",
+              "port": "result"
+            },
+            "utilizationNumerator": {
+              "node": "utilizationNumerator",
+              "port": "result"
+            }
+          }
+        },
+        "tests": [
+          {
+            "name": "Baseline utilization below one",
+            "inputs": {
+              "c1": {
+                "type": "integer",
+                "integer": 1
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "status": {
+                "type": "string",
+                "string": "schedulable"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "utilizationDenominator": {
+                "type": "integer",
+                "integer": 24
+              },
+              "utilizationNumerator": {
+                "type": "integer",
+                "integer": 18
+              }
+            }
+          },
+          {
+            "name": "EDF accepts full utilization that RM misses",
+            "inputs": {
+              "c1": {
+                "type": "integer",
+                "integer": 2
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "status": {
+                "type": "string",
+                "string": "schedulable"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "utilizationDenominator": {
+                "type": "integer",
+                "integer": 24
+              },
+              "utilizationNumerator": {
+                "type": "integer",
+                "integer": 24
+              }
+            }
+          },
+          {
+            "name": "Utilization above one is infeasible",
+            "inputs": {
+              "c1": {
+                "type": "integer",
+                "integer": 2
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "status": {
+                "type": "string",
+                "string": "unschedulable"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "utilizationDenominator": {
+                "type": "integer",
+                "integer": 24
+              },
+              "utilizationNumerator": {
+                "type": "integer",
+                "integer": 28
+              }
+            }
+          },
+          {
+            "name": "Constrained nonimplicit deadlines need another analysis",
+            "inputs": {
+              "c1": {
+                "type": "integer",
+                "integer": 1
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "status": {
+                "type": "string",
+                "string": "unsupported"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "utilizationDenominator": {
+                "type": "integer",
+                "integer": 0
+              },
+              "utilizationNumerator": {
+                "type": "integer",
+                "integer": 0
+              }
+            }
+          },
+          {
+            "name": "Offsets outside the analytical scope",
+            "inputs": {
+              "c1": {
+                "type": "integer",
+                "integer": 1
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 1
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "status": {
+                "type": "string",
+                "string": "unsupported"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "utilizationDenominator": {
+                "type": "integer",
+                "integer": 0
+              },
+              "utilizationNumerator": {
+                "type": "integer",
+                "integer": 0
+              }
+            }
+          },
+          {
+            "name": "Zero period is unsupported",
+            "inputs": {
+              "c1": {
+                "type": "integer",
+                "integer": 1
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "status": {
+                "type": "string",
+                "string": "unsupported"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "utilizationDenominator": {
+                "type": "integer",
+                "integer": 0
+              },
+              "utilizationNumerator": {
+                "type": "integer",
+                "integer": 0
+              }
+            }
+          }
+        ]
+      },
+      "digest": "af77a922dcff03aaf6bcef77e06bf25e06fbe98786fa0226f7f53d2b3501bea9"
+    },
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.analysis.periodic-task-scope",
+        "version": "1.0.0",
+        "name": "Constrained periodic task scope",
+        "description": "Checks one synchronous task: offset 0; positive integer C, D and T no greater than 1000000; D \u003c= T. C \u003e D is supported so the analysis can prove a deadline failure.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "c",
+              "type": "integer"
+            },
+            {
+              "name": "d",
+              "type": "integer"
+            },
+            {
+              "name": "t",
+              "type": "integer"
+            },
+            {
+              "name": "o",
+              "type": "integer"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "valid",
+              "type": "boolean"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "cPositive",
+              "op": "less_than",
+              "inputs": {
+                "left": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "right": {
+                  "input": "c"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "id": "cBounded",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "c"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1000000
+                  }
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              }
+            },
+            {
+              "id": "cInRange",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "cPositive",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "cBounded",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              }
+            },
+            {
+              "id": "dPositive",
+              "op": "less_than",
+              "inputs": {
+                "left": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "right": {
+                  "input": "d"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              }
+            },
+            {
+              "id": "dBounded",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "d"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1000000
+                  }
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 200
+              }
+            },
+            {
+              "id": "dInRange",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "dPositive",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "dBounded",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 200
+              }
+            },
+            {
+              "id": "tPositive",
+              "op": "less_than",
+              "inputs": {
+                "left": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "right": {
+                  "input": "t"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 200
+              }
+            },
+            {
+              "id": "tBounded",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "t"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1000000
+                  }
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 200
+              }
+            },
+            {
+              "id": "tInRange",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "tPositive",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "tBounded",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 400
+              }
+            },
+            {
+              "id": "synchronous",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "input": "o"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 400
+              }
+            },
+            {
+              "id": "constrained",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "d"
+                },
+                "right": {
+                  "input": "t"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 400
+              }
+            },
+            {
+              "id": "cdValid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "cInRange",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "dInRange",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 400
+              }
+            },
+            {
+              "id": "parametersValid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "cdValid",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "tInRange",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 600
+              }
+            },
+            {
+              "id": "scopeValid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "synchronous",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "constrained",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 600
+              }
+            },
+            {
+              "id": "valid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "parametersValid",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "scopeValid",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 600
+              }
+            }
+          ],
+          "bindings": {
+            "valid": {
+              "node": "valid",
+              "port": "result"
+            }
+          }
+        }
+      },
+      "digest": "e6f4d4a134fed74f0938b0eb783ef627122e21989d1fd7be96acb2b64189ae30"
+    }
+  ]
+}

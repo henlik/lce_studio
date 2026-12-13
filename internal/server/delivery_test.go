@@ -195,6 +195,7 @@ func TestDeliveryHTTPBoundaryPolicies(t *testing.T) {
 				r.Header.Set("Origin", tc.origin)
 			}
 			w := httptest.NewRecorder()
+			attachTestAuth(s, r)
 			s.ServeHTTP(w, r)
 			if w.Code != tc.want {
 				t.Fatalf("%s want%d got%d %s", path, tc.want, w.Code, w.Body.String())
@@ -234,6 +235,7 @@ func TestDeliveryHTTPAdmissionIncludesValidation(t *testing.T) {
 		r := httptest.NewRequest("POST", path, strings.NewReader(`{}`)).WithContext(ctx)
 		r.Header.Set("Content-Type", "application/json")
 		w = httptest.NewRecorder()
+		attachTestAuth(s, r)
 		s.ServeHTTP(w, r)
 		if w.Code != 408 || len(s.runs) != 0 {
 			t.Fatalf("cancelled validation %s: %d slots=%d %s", path, w.Code, len(s.runs), w.Body.String())

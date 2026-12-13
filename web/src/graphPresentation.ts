@@ -17,7 +17,7 @@ export function nodeColor(
       ?.package.designLevel === "system"
       ? "#b77518"
       : "#15846a";
-  if (["add", "subtract", "less_than", "less_or_equal"].includes(node.op || ""))
+  if (["add", "subtract", "multiply", "divide", "ceil_divide", "less_than", "less_or_equal"].includes(node.op || ""))
     return "#2478ba";
   if (node.op === "concat") return "#b77518";
   if (node.op?.startsWith("record") || node.op?.startsWith("collection"))

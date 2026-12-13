@@ -9,6 +9,7 @@ import type {
 import { scalarTypes, typeKey, typeLabel } from "./behaviorTypes";
 import { dataKey, recordRef, type DataContractLock } from "./dataTypes";
 import type { ValidationIssue } from "./types";
+import type { EvaluationProfile } from "./executionProfiles";
 export interface StateSlot extends BehaviorPort {
   durability: "durable" | "volatile";
   initial: TypedValue;
@@ -39,6 +40,7 @@ export interface StateCommand {
   effects: StateEffectBinding[];
 }
 export interface StateMachine {
+  evaluationProfile?: EvaluationProfile;
   schemaVersion: 1;
   id: string;
   version: string;

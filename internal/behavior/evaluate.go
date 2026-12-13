@@ -15,12 +15,16 @@ import (
 )
 
 const (
-	Version        = "0.5.0"
-	MaxOperations  = 256
-	MaxInvocations = 256
-	MaxDepth       = 8
-	MaxResultBytes = 1 << 20
-	MaxStringBytes = 4096
+	// Legacy compositions retain their original evidence identity. AnalysisVersion
+	// identifies bundles using exact arithmetic or explicit bounded iteration.
+	Version         = "0.5.0"
+	AnalysisVersion = "0.6.0"
+	ProfileVersion  = "0.7.0"
+	MaxOperations   = 256
+	MaxInvocations  = 256
+	MaxDepth        = 8
+	MaxResultBytes  = 1 << 20
+	MaxStringBytes  = 4096
 )
 
 // ErrLimit identifies a rejected bounded evaluation. No successful partial
@@ -35,6 +39,7 @@ type Result struct {
 	Operations    int                         `json:"operations"`
 	Invocations   int                         `json:"invocations"`
 	Events        []Event                     `json:"events"`
+	TraceMode     string                      `json:"traceMode,omitempty"`
 }
 
 type Event struct {
@@ -55,6 +60,9 @@ type preparedComponent struct {
 type preparedBundle struct {
 	root       model.ComponentRef
 	hash       string
+	version    string
+	limits     model.BehaviorLimits
+	traceMode  string
 	components map[model.ComponentRef]preparedComponent
 	contracts  []model.DataContractLock
 }
@@ -64,6 +72,7 @@ type evaluator struct {
 	prepared   *preparedBundle
 	result     Result
 	eventBytes int
+	suppressed int
 }
 
 // Evaluate validates a portable bundle and evaluates its root. It never
@@ -91,7 +100,8 @@ func prepare(ctx context.Context, bundle model.ComponentBundle) (*preparedBundle
 		return nil, fmt.Errorf("$: encode bundle: %w", err)
 	}
 	hash := sha256.Sum256(encoded)
-	p := &preparedBundle{root: bundle.Root, hash: hex.EncodeToString(hash[:]), components: make(map[model.ComponentRef]preparedComponent, len(bundle.Packages))}
+	p := &preparedBundle{root: bundle.Root, hash: hex.EncodeToString(hash[:]), version: Version, limits: model.BehaviorEvaluationLimits(""), components: make(map[model.ComponentRef]preparedComponent, len(bundle.Packages))}
+	extended, profiled := false, false
 	p.contracts, _ = model.BundleDataContracts(bundle) // already checked by bundle validation
 	for _, lock := range bundle.Packages {
 		if err := ctx.Err(); err != nil {
@@ -103,14 +113,34 @@ func prepare(ctx context.Context, bundle model.ComponentBundle) (*preparedBundle
 		}
 		ref := model.ComponentRef{PackageID: lock.Package.ID, Version: lock.Package.Version, Digest: lock.Digest}
 		p.components[ref] = preparedComponent{definition: lock.Package, order: order}
+		if ref == bundle.Root {
+			p.limits = model.BehaviorEvaluationLimits(lock.Package.EvaluationProfile)
+			if lock.Package.EvaluationProfile == "collections" {
+				p.traceMode = "calls"
+			}
+		}
+		profiled = profiled || lock.Package.EvaluationProfile != ""
+		for _, node := range order {
+			if node.Iteration != nil || node.Op == "multiply" || node.Op == "divide" || node.Op == "ceil_divide" {
+				extended = true
+			}
+			if node.Iteration != nil && node.Iteration.Trace == "summary" {
+				profiled = true
+			}
+		}
+	}
+	if profiled {
+		p.version = ProfileVersion
+	} else if extended {
+		p.version = AnalysisVersion
 	}
 	return p, nil
 }
 
 func evaluatePrepared(ctx context.Context, prepared *preparedBundle, inputs map[string]model.TypedValue) (Result, error) {
 	e := evaluator{ctx: ctx, prepared: prepared, result: Result{
-		EngineVersion: Version, BundleHash: prepared.hash, Root: prepared.root,
-		Outputs: map[string]model.TypedValue{}, Events: []Event{},
+		EngineVersion: prepared.version, BundleHash: prepared.hash, Root: prepared.root,
+		Outputs: map[string]model.TypedValue{}, Events: []Event{}, TraceMode: prepared.traceMode,
 	}}
 	outputs, err := e.call(prepared.root, inputs, "$", 1)
 	if err != nil {
@@ -124,8 +154,8 @@ func evaluatePrepared(ctx context.Context, prepared *preparedBundle, inputs map[
 	if err != nil {
 		return Result{}, fmt.Errorf("$: encode result: %w", err)
 	}
-	if len(encoded) > MaxResultBytes {
-		return Result{}, fmt.Errorf("$: %w: serialized result exceeds %d bytes", ErrLimit, MaxResultBytes)
+	if len(encoded) > prepared.limits.ResultBytes {
+		return Result{}, fmt.Errorf("$: %w: serialized result exceeds %d bytes", ErrLimit, prepared.limits.ResultBytes)
 	}
 	return e.result, nil
 }
@@ -137,8 +167,8 @@ func (e *evaluator) call(ref model.ComponentRef, inputs map[string]model.TypedVa
 	if depth > MaxDepth {
 		return nil, fmt.Errorf("%s: %w: nesting depth exceeds %d", path, ErrLimit, MaxDepth)
 	}
-	if e.result.Invocations >= MaxInvocations {
-		return nil, fmt.Errorf("%s: %w: component invocations exceed %d", path, ErrLimit, MaxInvocations)
+	if e.result.Invocations >= e.prepared.limits.Invocations {
+		return nil, fmt.Errorf("%s: %w: component invocations exceed %d", path, ErrLimit, e.prepared.limits.Invocations)
 	}
 	component, found := e.prepared.components[ref]
 	if !found {
@@ -150,8 +180,10 @@ func (e *evaluator) call(ref model.ComponentRef, inputs map[string]model.TypedVa
 	}
 	inputs = cloneValues(inputs)
 	e.result.Invocations++
-	if err := e.emit(Event{Path: path, Kind: "component_enter", Component: refCopy(ref), Inputs: cloneValues(inputs)}); err != nil {
-		return nil, err
+	if e.shouldTrace("component_enter") {
+		if err := e.emit(Event{Path: path, Kind: "component_enter", Component: refCopy(ref), Inputs: cloneValues(inputs)}); err != nil {
+			return nil, err
+		}
 	}
 	values := make(map[string]map[string]model.TypedValue, len(component.order))
 	for _, node := range component.order {
@@ -165,10 +197,14 @@ func (e *evaluator) call(ref model.ComponentRef, inputs map[string]model.TypedVa
 		}
 		var outputs map[string]model.TypedValue
 		if node.Component != nil {
-			outputs, err = e.call(*node.Component, args, nodePath, depth+1)
+			if node.Iteration != nil {
+				outputs, err = e.iterate(node, args, nodePath, depth+1)
+			} else {
+				outputs, err = e.call(*node.Component, args, nodePath, depth+1)
+			}
 		} else {
-			if e.result.Operations >= MaxOperations {
-				return nil, fmt.Errorf("%s: %w: primitive executions exceed %d", nodePath, ErrLimit, MaxOperations)
+			if e.result.Operations >= e.prepared.limits.Operations {
+				return nil, fmt.Errorf("%s: %w: primitive executions exceed %d", nodePath, ErrLimit, e.prepared.limits.Operations)
 			}
 			e.result.Operations++
 			var value model.TypedValue
@@ -181,7 +217,9 @@ func (e *evaluator) call(ref model.ComponentRef, inputs map[string]model.TypedVa
 				return nil, fmt.Errorf("%s: %w", nodePath, err)
 			}
 			outputs = map[string]model.TypedValue{"result": value}
-			err = e.emit(Event{Path: nodePath, Kind: "primitive", Op: node.Op, Inputs: cloneValues(args), Outputs: cloneValues(outputs)})
+			if e.shouldTrace("primitive") {
+				err = e.emit(Event{Path: nodePath, Kind: "primitive", Op: node.Op, Inputs: cloneValues(args), Outputs: cloneValues(outputs)})
+			}
 		}
 		if err != nil {
 			return nil, err
@@ -195,10 +233,79 @@ func (e *evaluator) call(ref model.ComponentRef, inputs map[string]model.TypedVa
 	if issues := validateCallValues(component.definition.SchemaVersion, outputs, b.Outputs, e.prepared.contracts); len(issues) != 0 {
 		return nil, fmt.Errorf("%s: invalid outputs at %s: %s", path, issues[0].Path, issues[0].Message)
 	}
-	if err := e.emit(Event{Path: path, Kind: "component_exit", Component: refCopy(ref), Outputs: cloneValues(outputs)}); err != nil {
-		return nil, err
+	if e.shouldTrace("component_exit") {
+		if err := e.emit(Event{Path: path, Kind: "component_exit", Component: refCopy(ref), Outputs: cloneValues(outputs)}); err != nil {
+			return nil, err
+		}
 	}
 	return outputs, nil
+}
+
+// iterate owns only local accumulator values. Each pinned step is an ordinary
+// pure invocation with the same cancellation, type, work and evidence bounds.
+func (e *evaluator) iterate(node model.BehaviorNode, inputs map[string]model.TypedValue, path string, depth int) (map[string]model.TypedValue, error) {
+	step := e.prepared.components[*node.Component].definition.Behavior
+	ports, _, _ := model.IterationInterface(node, *step)
+	if issues := model.ValidateStructuredBehaviorValues(inputs, ports, e.prepared.contracts); len(issues) != 0 {
+		return nil, fmt.Errorf("%s: invalid iteration inputs at %s: %s", path, issues[0].Path, issues[0].Message)
+	}
+	value := cloneValue(inputs["value"])
+	mode := model.BehaviorIterationMode(node.Iteration)
+	args := cloneValues(inputs)
+	limit := node.Iteration.MaxIterations
+	var items []model.TypedValue
+	if mode == "fold" {
+		items = *args["values"].Collection
+		delete(args, "values")
+		if len(items) < limit {
+			limit = len(items)
+		}
+	}
+	completed := mode == "fold" && len(items) == 0
+	iterations := 0
+	if err := func() error {
+		if node.Iteration.Trace == "summary" {
+			e.suppressed++
+			defer func() { e.suppressed-- }()
+		}
+		for iterations < limit {
+			if err := e.ctx.Err(); err != nil {
+				return fmt.Errorf("%s: %w", path, err)
+			}
+			args["value"] = value
+			if mode == "fold" {
+				args["item"] = items[iterations]
+			}
+			stepPath := fmt.Sprintf("%s/iteration%d", path, iterations+1)
+			outputs, err := e.call(*node.Component, args, stepPath, depth)
+			if err != nil {
+				return err
+			}
+			iterations++
+			value = cloneValue(outputs["value"])
+			if mode == "until" && *outputs["done"].Boolean {
+				completed = true
+				break
+			}
+		}
+		return nil
+	}(); err != nil {
+		return nil, err
+	}
+	if mode == "fold" {
+		completed = iterations == len(items)
+	}
+	outputs := map[string]model.TypedValue{"result": value, "completed": boolean(completed), "iterations": integer(int64(iterations))}
+	if e.shouldTrace("iteration") {
+		if err := e.emit(Event{Path: path, Kind: "iteration", Component: refCopy(*node.Component), Inputs: cloneValues(inputs), Outputs: cloneValues(outputs)}); err != nil {
+			return nil, err
+		}
+	}
+	return outputs, nil
+}
+
+func (e *evaluator) shouldTrace(kind string) bool {
+	return e.suppressed == 0 && (e.prepared.traceMode != "calls" || kind != "primitive")
 }
 
 // emit checks the exact serialized size so far without repeatedly encoding the
@@ -206,6 +313,9 @@ func (e *evaluator) call(ref model.ComponentRef, inputs map[string]model.TypedVa
 func (e *evaluator) emit(event Event) error {
 	if err := e.ctx.Err(); err != nil {
 		return fmt.Errorf("%s: %w", event.Path, err)
+	}
+	if !e.shouldTrace(event.Kind) {
+		return nil
 	}
 	event.Sequence = len(e.result.Events) + 1
 	encoded, err := json.Marshal(event)
@@ -220,8 +330,8 @@ func (e *evaluator) emit(event Event) error {
 	}
 	// Header includes the empty array brackets; one comma separates each pair.
 	size := len(header) + e.eventBytes + len(encoded) + len(e.result.Events)
-	if size > MaxResultBytes {
-		return fmt.Errorf("%s: %w: serialized result exceeds %d bytes", event.Path, ErrLimit, MaxResultBytes)
+	if size > e.prepared.limits.ResultBytes {
+		return fmt.Errorf("%s: %w: serialized result exceeds %d bytes", event.Path, ErrLimit, e.prepared.limits.ResultBytes)
 	}
 	e.eventBytes += len(encoded)
 	e.result.Events = append(e.result.Events, event)

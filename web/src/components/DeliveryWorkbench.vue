@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { maintenanceReloading } from "../draftStorage";
 import type {AspectContext} from "../definitionTypes";
 const contextEvents=defineEmits<{aspectOpened:[context:AspectContext]}>();
 import { watch as watchInspection } from "vue";
 const inspectionProps = defineProps<{ inspectionRequest?: {nonce: number; body: Record<string, any>} }>();
 import StudioRibbon from "./StudioRibbon.vue";
-import { useWorkspaceDraft } from "../composables/useWorkspaceDraft";
+import { focusComponentSource, useComponentTask } from "../composables/useComponentTask";
+import { useAspectDraft as useWorkspaceDraft } from "../composables/useAspectDraft";
 import { useActionFeedback } from "../composables/useNotifications";
 import DraftStatus from "./DraftStatus.vue";
 import { focusField } from "../validationFocus";
@@ -557,8 +559,15 @@ const autosave = useWorkspaceDraft("messages", {
   record,
   recordStamp,
 });
+const { embedded, task: componentTask, views: taskViews } = useComponentTask(tab, { implement: [{ id: 'model', label: 'Message model' }], verify: [{ id: 'scenario', label: 'Scenario' }, { id: 'evidence', label: 'Evidence' }, { id: 'history', label: 'History' }] }, autosave.ready, focusIssue, openOwnedSource);
+function openOwnedSource() {
+  if (pendingJSON.value) showJSON.value = true;
+  else openJSON(componentTask.value === 'implement' ? 'model' : 'scenario');
+  focusComponentSource(document.querySelector('.delivery-workbench'));
+}
 useActionFeedback("Messages", busy, notice, error);
 function beforeUnload(e: BeforeUnloadEvent) {
+  if (maintenanceReloading) return;
   if (autosave.unsaved()) {
     e.preventDefault();
     e.returnValue = "";
@@ -586,7 +595,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
     class="state-workbench delivery-workbench"
     :inert="autosave.status.value === 'loading'"
   >
-    <StudioRibbon workspace="messages" :title="model.name + ' · v' + model.version" :active="tab" :structure='["model"]' :behavior='["scenario"]' :execution='["evidence", "history"]' @select="tab = $event as typeof tab">
+    <StudioRibbon :embedded="embedded" :views="taskViews" workspace="messages" :title="model.name + ' · v' + model.version" :active="tab" :structure='["model"]' :behavior='["scenario"]' :execution='["evidence", "history"]' @select="tab = $event as typeof tab">
       <template #status><small>{{ pendingJSON ? "Unapplied JSON edits" : installedStamp === modelStamp ? "Installed exact version" : "Local draft" }}</small><DraftStatus :draft="autosave" /></template>
       <template #file><div class="state-actions"><button class="button secondary" :disabled="!!busy" @click="newDraft">
         New message model</button
@@ -612,7 +621,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
     </div>
     <div class="state-library">
       <label class="field"
-        >Reference experiment<select
+        >Reference experiment<select data-readonly-action
           v-model="selectedExample"
           aria-label="Message example"
           :disabled="!!busy"
@@ -621,14 +630,14 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
             {{ example.scenario.name }}
           </option>
         </select></label
-      ><button
+      ><button data-readonly-action
         class="button secondary"
         :disabled="!!busy || !examples.length"
         @click="openExample"
       >
         Open message example</button
       ><label class="field"
-        >Installed message models<select
+        >Installed message models<select data-readonly-action
           v-model="selectedModel"
           aria-label="Installed message model"
           :disabled="!!busy"
@@ -642,7 +651,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
             {{ lock.model.id }} @ {{ lock.model.version }}
           </option>
         </select></label
-      ><button
+      ><button data-readonly-action
         class="button secondary"
         :disabled="!!busy || !selectedModel"
         @click="openModel"
@@ -672,24 +681,25 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
           <nav class="state-tabs">
       <button v-show="['model'].includes(tab)" :class="{ active: tab === 'model' }" @click="tab = 'model'">
         Owners & routes</button
-      ><button
+      ><button data-readonly-action
         v-show="['scenario'].includes(tab)" :class="{ active: tab === 'scenario' }"
         @click="tab = 'scenario'"
       >
         Delivery scenario</button
-      ><button
+      ><button data-readonly-action
         v-show="['evidence', 'history'].includes(tab)" :class="{ active: tab === 'evidence' }"
         @click="tab = 'evidence'"
       >
         Message evidence</button
-      ><button v-show="['evidence', 'history'].includes(tab)" :class="{ active: tab === 'history' }" @click="tab = 'history'">
+      ><button data-readonly-action v-show="['evidence', 'history'].includes(tab)" :class="{ active: tab === 'history' }" @click="tab = 'history'">
         Message run history
       </button>
     </nav>
       <template #commands><div class="state-actions">
         <button class="button secondary" :disabled="!!busy" @click="validateModel">Validate</button>
-        <button class="button primary" :disabled="!!busy" @click="run">Run scenario</button>
+        <button v-if="!embedded || componentTask === 'verify'" class="button primary" :disabled="!!busy" @click="run">Run scenario</button>
       </div></template>
+      <template #advanced><button v-if="embedded" data-readonly-action class="button quiet" :disabled="!!busy" @click="openOwnedSource">Advanced JSON</button></template>
     </StudioRibbon>
     <input
       ref="file"
@@ -780,7 +790,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
         explicitly to reproduce the experiment.
       </p>
       <div class="state-history">
-        <button
+        <button data-readonly-action
           v-for="run in history"
           :key="run.id"
           :disabled="!!busy"
@@ -800,14 +810,14 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
         No recorded message scenarios yet.
       </p>
     </section>
-    <div class="state-json">
-      <button
+    <div v-if="!embedded || showJSON" class="state-json">
+      <button v-if="!embedded"
         class="button quiet"
         :disabled="!!busy"
         @click="openJSON('model')"
       >
         Message model JSON</button
-      ><button
+      ><button v-if="!embedded"
         class="button quiet"
         :disabled="!!busy"
         @click="openJSON('scenario')"

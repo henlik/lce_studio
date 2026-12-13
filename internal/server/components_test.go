@@ -83,6 +83,7 @@ func TestComponentCatalogHTTPBoundaries(t *testing.T) {
 				r.Header.Set("Origin", tc.origin)
 			}
 			w := httptest.NewRecorder()
+			attachTestAuth(s, r)
 			s.ServeHTTP(w, r)
 			if w.Code != tc.want {
 				t.Fatalf("got %d: %s", w.Code, w.Body.String())

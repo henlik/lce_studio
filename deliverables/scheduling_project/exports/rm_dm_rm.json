@@ -1,0 +1,143 @@
+{
+  "status": "unschedulable_simulated",
+  "exit_code": 4,
+  "complete": true,
+  "simulation_used": true,
+  "reason": "An unfinished Job reached its absolute deadline; all simulation stopped before boundary releases.",
+  "request": {
+    "algorithm": "RM",
+    "cores": 1,
+    "heuristic": "FF",
+    "sort_order": "DU"
+  },
+  "assignments": {
+    "T1": 1,
+    "T2": 1
+  },
+  "cores": [
+    {
+      "core_id": 1,
+      "tasks": [
+        {
+          "task_id": "T1",
+          "order": 1,
+          "offset": 0,
+          "wcet": 3,
+          "deadline": 6,
+          "period": 10
+        },
+        {
+          "task_id": "T2",
+          "order": 2,
+          "offset": 0,
+          "wcet": 2,
+          "deadline": 4,
+          "period": 20
+        }
+      ],
+      "analysis": {
+        "status": "inconclusive",
+        "method": "diagnostic",
+        "reason": "Analytical shortcuts intentionally bypassed for a finite witness.",
+        "utilization": "2/5",
+        "responses": [],
+        "iterations": 0,
+        "complete": false
+      },
+      "interval": {
+        "start": 0,
+        "end": 20,
+        "origin": 0,
+        "method": "bounded_diagnostic",
+        "source": "User-selected finite horizon; not a feasibility theorem"
+      },
+      "requires_simulation": true
+    }
+  ],
+  "first_miss": {
+    "task_id": "T2",
+    "task_order": 2,
+    "job_number": 1,
+    "core_id": 1,
+    "release_time": 0,
+    "absolute_deadline": 4,
+    "remaining_time": 1,
+    "period": 20,
+    "relative_deadline": 4,
+    "time": 4
+  },
+  "segments": [
+    {
+      "kind": "execution",
+      "start": 0,
+      "end": 3,
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 6
+    },
+    {
+      "kind": "execution",
+      "start": 3,
+      "end": 4,
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 4
+    }
+  ],
+  "markers": [
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 1,
+      "kind": "release",
+      "time": 0
+    },
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 1,
+      "kind": "deadline",
+      "time": 6
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 1,
+      "kind": "release",
+      "time": 0
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 1,
+      "kind": "deadline",
+      "time": 4
+    },
+    {
+      "kind": "miss",
+      "time": 4,
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 1
+    }
+  ],
+  "final_jobs": [
+    {
+      "task_id": "T2",
+      "task_order": 2,
+      "job_number": 1,
+      "core_id": 1,
+      "release_time": 0,
+      "absolute_deadline": 4,
+      "remaining_time": 1,
+      "period": 20,
+      "relative_deadline": 4
+    }
+  ],
+  "end_time": 4,
+  "event_count": 4
+}

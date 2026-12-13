@@ -1,5 +1,605 @@
 # Verification
 
+## SDL STUDIO branding — 20 November 2026
+
+- Applied the supplied logo and favicon to the full/compact sidebar, sign-in
+  screen and browser metadata. Visible product branding now reads SDL STUDIO.
+  Original assets are served unchanged from the frontend public directory.
+- Added shared navy/amber theme tokens and updated navigation, account controls,
+  component Home, task/view controls, canvas tools and native editor chrome.
+  Graph wire/port colours, exact-record black pins and result-state colours keep
+  their semantic palettes. Existing account, draft and artifact identifiers stay
+  compatible with saved work.
+- Passed all **200 frontend tests**, TypeScript checks and the production build.
+  The component workspace browser regression passed, including native authoring,
+  data ownership, navigation, reload and checkpoint recovery. Chrome preview
+  checks verified the title and original image bytes; desktop/mobile captures
+  cover sign-in, Home, process flow, value connections and calculations, with no
+  page errors or mobile horizontal overflow. Captures were visually inspected.
+- The isolated preview server and database container were removed afterward;
+  the existing studio and database containers remained running.
+
+## Movable value connections — 20 November 2026
+
+- Value connections now supports dragging public boundaries, owned component
+  cards and model cards, plus editable wire bends. Endpoints remain attached
+  during movement at non-unit zoom. Automatic routes avoid cards; hovering a
+  wire highlights its actual source and target. A bend dropped over a different
+  input changes only the layout. Resetting a route or arranging automatically
+  changes only saved presentation metadata.
+- Wires and connected scalar pins share their producer's colour. Connected
+  scalar pins are filled; exact record and collection identities are black,
+  with a separate connected flag and an explicit missing-source tooltip.
+  Existing incompatible wires show a red dashed route and diagnostic instead
+  of appearing valid after a port's type changes.
+- Per-definition card positions and routes survive Home, reload, workspace and
+  recovery exports, and restoration through the real IndexedDB checkpoint
+  selector. Layout edits preserve canonical semantic hashes and independent
+  hierarchy expectations. Effective locks and Viewer access prevent layout
+  changes, including stale gestures.
+- Passed **200 frontend tests**, TypeScript checks and the production build.
+  The new wiring layout browser suite and existing journey, workspace and
+  component-view suites passed in Chrome. Mounted canvas tests exercise real
+  geometry, pointer capture, Escape cancellation, owner replacement, read-only
+  changes, endpoint highlighting and presentation-only reset operations.
+  Desktop/mobile captures were inspected; CI includes the new browser suite.
+- The temporary verification server and isolated database container were removed
+  after testing. Existing application services remained running.
+
+## Workspace home Lock and Delete — 18 November 2026
+
+- Added separate Open, Lock/Unlock and Delete controls to Home cards. A lock
+  protects its definition and owned parts, including descendants shared by other
+  designs. Protected cards identify their locking parent. Lock metadata survives
+  export/recovery without changing semantic hashes; unlocked designs can still
+  reference protected components.
+- Effective locks guard parent mutations, layout writes, native editor bodies
+  and snapshots, and delayed interface/data preparation callbacks. Read-only
+  editors use the actual lock reason. Lock changes retain pending buffers while
+  preventing stale native state from becoming a later edit after unlocking.
+- Deletion rejects locked or externally referenced definitions, confirms the
+  named target and captures its replacement main design. It saves the complete
+  current recovery state before replacing the document, which archives the
+  exact pre-delete snapshot including unapplied JSON. Only the chosen definition
+  and its editor caches are removed; reusable descendants remain. Root/selection
+  repair and deleting the final component return safely to Home. Restoring a
+  checkpoint restores the whole earlier workspace, including its lock state.
+- Passed **189 frontend tests**, TypeScript checks and the production build.
+  Six browser suites passed: management, Home, component views, outline, flow
+  authoring and workspace. Real Engineer interactions cover native read-only
+  fields and drag protection, inherited/shared protection, protected reuse,
+  unlock/editability, pending-buffer retention, cancel, explicit root replacement,
+  exact IndexedDB checkpoint recovery and final-component deletion. Viewer
+  management controls remain disabled and inspected documents unchanged.
+  Desktop/mobile captures were inspected; CI includes the management suite.
+- The temporary server and isolated database container were removed after
+  verification; existing application services remained running.
+
+## Current-design outline — 18 November 2026
+
+- **This design** now starts from the active design context instead of always
+  using the workspace's declared root. Opening or creating another design shows
+  its own hierarchy. Drilling into an owned component keeps its parent and
+  siblings, while direct Home/library opens show the selected component's tree.
+- Tree, breadcrumbs and active highlighting use one validated occurrence path.
+  Separate references to a shared definition retain distinct row identities.
+  Names and added/removed parts update reactively; context survives reload.
+  Stale ancestry falls back safely, and cycle/depth/row limits remain bounded.
+  Internal experiment, diagnostic and pending-source links preserve their
+  occurrence context. Navigation leaves canonical documents and roots unchanged.
+- Passed **181 frontend tests**, TypeScript checks and the production build.
+  Six browser suites passed: the new outline regression, workspace, Home,
+  guided journey, connected flow and canvas authoring. The regression creates a
+  second design alongside Hospital reception, switches through Home/library,
+  adds/renames/removes parts, opens two shared occurrences and an experiment,
+  reloads, and verifies exact context and unchanged semantic hashes. Viewer
+  navigation also preserves the model. Captures were inspected; CI includes
+  the outline regression.
+- The temporary server and isolated database container were removed after
+  verification; existing application services remained running.
+
+## Attached condition and handoff labels — 18 November 2026
+
+- Condition and handoff labels now use the midpoint along their actual rendered
+  connector, for both automatic and manually arranged flows. Moving a source,
+  target or intervening card recomputes the route and its attachment together.
+  Labels no longer switch to whichever connector segment happens to be longest.
+- Bounded placement keeps badges clear of cards and other badges. An offset
+  label has a dashed guide from its exact route anchor to its badge border;
+  shared geometry supplies rendering dimensions and canvas bounds. Route paths,
+  handles, authored semantics and stored position formats remain unchanged.
+- Labels render after connector strokes. Hovering a badge highlights its own
+  route, and clicking it opens the same arrow inspector. Decorative guides and
+  anchor dots ignore pointer events; the route retains keyboard access.
+- Passed **169 frontend tests**, TypeScript checks and the production build.
+  Three Chrome suites passed: extended canvas authoring, connected flows and
+  component views. The regression measures native SVG path attachment while a
+  source or target is held and dragged, after release, and after reload. It also
+  checks an eight-node, eleven-edge bidirectional fixture, unchanged semantic
+  hashes, mobile layouts and Viewer inspection. Desktop/mobile captures were
+  inspected.
+- The temporary verification server and isolated database container were
+  removed after checks; existing application services stayed running.
+
+## Component workspace home — 18 November 2026
+
+- Added **Home → Your work** as the beginning for an empty component workspace,
+  with searchable component cards, purpose, last view and pending-source counts.
+  **Home** is visible inside a component, **New component** remains in the header,
+  and **Continue working** resumes the current component. New components are
+  added to the existing document without clearing its root or earlier work.
+- Home/editor navigation is saved separately from the canonical model. Existing
+  drafts retain their editor context. The editor stays mounted on Home, retaining
+  unapplied source, independent evidence, interactive workflow sessions and unsent
+  responses. Canvas view state is captured before leaving; stale writes from a
+  hidden previous component cannot replace its saved viewport.
+- Returning Home releases an expanded canvas and restores page scrolling.
+  Finishing a background hierarchy experiment records evidence while retaining
+  the user's Home screen. Viewer browsing preserves the canonical document;
+  creation and replacement controls remain disabled.
+- Passed **166 frontend tests**, TypeScript checks, the production build and all
+  seven component browser suites. The dedicated Home suite checks fresh entry,
+  search, creation/cancellation, unchanged canonical documents, exact native
+  editor identity, nonzero viewport restoration, expanded-canvas exit, delayed
+  experiment completion, pending source/evidence retention and an unsent real
+  workflow response through Home and reload. Account isolation and Viewer
+  nonmutation are checked in the same browser. Desktop/mobile captures were
+  inspected; CI includes the Home suite.
+- The isolated verification server and temporary database container were
+  removed after testing. Existing application and database services remained up.
+
+## Guided component working sequence — 18 November 2026
+
+- Organized Interface & behavior around **Design**, **Implement** and **Verify**,
+  with one selected canvas or native model editor at a time. The revisitable
+  sequence is define responsibility → design or reuse → implement a part →
+  connect contracts → verify, return and share. Management and recovery actions
+  live in **Document**; the suggested next action follows the current component.
+- Top-down placement creates a responsibility and its owned placeholder together.
+  Implementation choices attach only the selected capability, while direct reuse
+  retains the shared definition. Bottom-up creation opens implementation without
+  fabricating a process plan. Typed value connections and public bindings are
+  authored through real canvas handles and contained properties.
+- Embedded native editors use compact task controls and retain their owner,
+  experiment inputs, evidence and workflow session across Implement/Verify.
+  Saved navigation retains per-definition task, selected model slot, canvas
+  selection, viewport and valid walkthrough progress. Pending-source review is
+  scoped to the selected hierarchy and opens the exact owned model.
+- Verify groups actual checks by responsibility and links to the relevant field,
+  route or model. Process walkthroughs review design paths; independent model
+  experiments retain their own scenarios. Unsupported combined execution is
+  explained before offering a run action. Viewer inspection preserves canonical
+  documents and semantic hashes.
+- Delayed calculation-interface checks preserve newer public-boundary edits.
+  Extraction rejects definition/child limits before mutation. Native diagnostic
+  focus cancels stale requests when navigation clears or replaces their target.
+- Passed all **166 frontend tests**, TypeScript checks, production and Docker
+  frontend builds, and all six component browser suites: workspace, hospital
+  reception, connected flow, canvas authoring, exclusive views and the guided
+  journey. Real Chrome interactions cover click/drag wiring with independently
+  expected results, native model experiments, workflow response retention,
+  pending-source recovery and exact same-kind model routing. Live restoration
+  of a version-one IndexedDB checkpoint migrates navigation without changing its
+  model or buffers; existing version-two explicit views remain preserved.
+  Desktop/mobile captures were inspected. CI includes the guided journey suite.
+- Verification used a temporary database and server on separate ports. Both
+  were stopped and the temporary database container removed; the existing
+  application, database and procurement viewer services remained running.
+
+## Clear component views — 17 November 2026
+
+- Replaced overlapping/duplicated canvases with eight explicit views, each with
+  a purpose note. **Process flow** opens the process plan; **Inputs &
+  calculations** contains public ports and pure value logic; **Components &
+  wiring** contains the ownership diagram and typed connections. Data, State,
+  Messages, Workflow implementation and Tests & evaluation retain their own
+  editors. The process plan appears only in Process flow; executable workflows
+  remain separately authored in Workflow implementation.
+- New components, child implementations and the reception example open Process
+  flow. Opening an implemented pure child opens Inputs & calculations. Readiness
+  diagnostics select the corresponding view. Old saved navigation migrates
+  without changing the document, evidence, positions or pending facet buffers;
+  explicit current view selections survive recovery.
+- Passed all **129 frontend tests**, TypeScript checks, production and Docker
+  frontend builds. Chrome acceptance uses a definition owning both flow and
+  calculations to prove only one authoring context appears at a time. It edits
+  real calculation logic, process routes and owned data; checks pending JSON
+  across all views, owner changes and reload; and verifies stable semantic hashes
+  for view-only changes and a single account-scoped draft writer. Existing
+  component authoring, reception flow, workspace/recovery and hospital-engine
+  browser suites pass. Desktop/mobile captures were inspected.
+- Verification services used isolated ports and were stopped after checks.
+
+## Direct component canvas authoring — 17 November 2026
+
+- Component Flow now opens a drawable canvas for a new component. The contained
+  palette places start, responsibility, decision, wait and end steps. Nodes drag
+  at the current zoom; output/input handles draw connectors. Selecting a step
+  or arrow opens contained settings, and a quick successor action adds a
+  connected step. Responsibility placeholders, names, implementation creation
+  and reusable-definition resolution are available in that same canvas panel.
+  Structure retains occurrence ports and typed value wiring.
+- Manual arrows attach to their visible output/input handles and route around
+  card interiors when a free orthogonal path is available. Manual condition
+  badges avoid node interiors and earlier badges. Automatic layout retains its
+  existing layering and return/interrupt lanes.
+- Manual coordinates persist per definition as `editor.flowPositions`, through
+  autosave, reload, workspace/recovery export and checkpoint restoration. Semantic
+  stamps now ignore only the same designated metadata as the backend, so layout
+  changes preserve checked readiness and earlier test evidence. Business data
+  fields named `editor` or `stamp` remain semantic. Legacy evidence stamps are
+  normalized when comparing them with the current draft.
+- Canvas controls support zoom, fit, expand, Escape cancellation/focus return and
+  deletion while not typing. Palette height reserves space in the viewport,
+  including when buttons wrap on mobile. Settings stay bounded inside the canvas.
+  Viewer inspection and design walkthroughs remain available without authoring
+  controls or mutation through pointer gestures.
+- Passed all **125 frontend tests**, TypeScript checks, production and Docker frontend
+  builds, and component-design Go race tests. Chrome acceptance covers fresh
+  in-canvas authoring, child implementation/refinement/reuse, pointer-created
+  branch/repeat routes, zoomed movement, unchanged semantic hashes, saved layout
+  reload, mobile panel bounds, entry visibility and Viewer nonmutation. Existing
+  connected-flow, component-workspace/recovery and hospital-reception browser
+  regressions pass. Desktop/mobile canvas captures were inspected.
+- Verification used a temporary database and server on separate ports; those
+  services were removed after the checks.
+
+## Connected component control flows — 17 November 2026
+
+- Replaced the reception example's disconnected default cards with authored
+  control-flow diagrams. Root, Routine intake, Clinical readiness, Consultation
+  dispatch and Emergency handoff now show start/end steps, child responsibilities,
+  labeled decisions, explicit waits, repeats and emergency interruptions. Structure
+  remains available for containment and typed data connections.
+- Added canonical optional `Definition.flow`, retained through import/export,
+  autosave and semantic hashing. Backend checks bounded references, child ownership,
+  entry/end reachability, labeled outcomes, successors and explicit cycles.
+  Incomplete flows remain draft-saveable; the pure adapter cannot silently execute
+  their control semantics. Existing routing and observation-history leaves retain
+  their own unchanged execution formats.
+- Added a general flow editor and design walkthrough with current/visited step
+  and arrow highlighting, explicit branch choices, wait acknowledgement, and child
+  navigation. The walkthrough does not evaluate conditions or execute model effects.
+  Reassessment is clinician-directed; arrival tagging is outside the repeat path.
+  Dispatch shows release before reselection and non-blocking emergency cleanup.
+- Diagram labels wrap, arrows meet node boundaries, loops/interruptions use outside
+  lanes, and the entry centers in a scrollable mobile viewport. Viewer permissions
+  explicitly permit diagram inspection/walkthrough while hiding flow authoring.
+  Older saved Reception drafts can load the updated bundled example, preserving
+  their prior document in a recovery checkpoint.
+- Passed: component-design and state package race suites, `go vet ./...`, all
+  **111 frontend tests**, TypeScript checks, production build and the complete
+  Docker build. Chrome acceptance covers visible arrows, routine/emergency paths,
+  waits, repeats and interrupts, nested navigation, optional clinical reassessment,
+  editable arrow persistence/reload, fresh-component flow authoring, Viewer
+  browsing, and mobile entry visibility. Desktop/mobile captures were inspected.
+  The reception loader/recovery and independent-engine browser regression also
+  passes with the connected document.
+
+## Hospital reception top-down worked example — 17 November 2026
+
+- Added an explicit **Hospital reception example** loader and a portable closed
+  document with seven definitions. The root decomposes entry routing, routine
+  intake, clinical readiness, consultation dispatch and emergency handoff. Typed
+  placeholders remain visible; root State/Messages/Workflow are uncreated design
+  obligations. The full root correctly reports valid draft structure with
+  publication/execution still unavailable.
+- The example records queue → called booth → National-ID/medical-record lookup →
+  encounter/payment-policy attachment → repeated vitals → clinician-directed
+  fever review → doctor reservation and acceptance. Emergency intake bypasses
+  routine administration, with later reconciliation. Its valid synthetic data
+  contract has 26 flat records and 33 relationships, including absent links for
+  facts not yet known and separate historical encounter tags/latest observations.
+- The existing Entry routing bundle executes four independent cases unchanged.
+  The new Observation history leaf owns exact data/decision/state closures and
+  executes three accepted observations, duplicate receipt replay and modeled
+  restart. Latest selects measurement time then accepted append order; late older
+  readings stay in history. Tests also cover stream isolation, wrong encounter or
+  code, invalid representation and budget failure without partial state commits.
+  No clinical threshold, prescription, live storage or engine behavior was added.
+- Example loading protects pending JSON, flushes a current recovery checkpoint,
+  rejects edits that race loading, and clears prior input/evidence/editor caches.
+  Production/Docker bundling includes the external canonical JSON; the Vite dev
+  server can resolve it as well. Existing reference workflows are retained and
+  explicitly distinguished from this updated intake order and observation model.
+- Passed: component-design and state package race suites, targeted `go vet`,
+  portable state/decision CLI runs, all **99 frontend tests**, TypeScript checks,
+  production build and Docker frontend build. Real Chrome acceptance covers
+  opt-in loading, pending-buffer recovery, checkpoint preservation, hierarchy
+  inspection, honest root readiness and execution of both implemented leaves.
+  The updated walkthrough and all local documentation links were checked.
+- Guide: [HOSPITAL_RECEPTION_DESIGN.md](HOSPITAL_RECEPTION_DESIGN.md). The full
+  reception workflow, hospital adapters and clinical authorization remain design
+  obligations; this example does not claim a deployed hospital application.
+
+## Shared graphical component document — 17 November 2026
+
+- Added a closed schema-1 component authoring document with one root, reusable
+  definitions, distinct child occurrences, public typed boundaries, owned aspect
+  bodies, connections and independent definition tests. Draft placeholders remain
+  saveable; publication completeness and supported execution readiness are
+  separate diagnostics. Selected pure hierarchies lower to existing exact
+  component bundles. Repeated definitions retain separate invocation paths.
+- Component navigation now opens contextual Interface & behavior, Data, State,
+  Messages, Workflow and Subcomponents views. Embedded graphical editors write
+  through to one account-scoped recovery document without replacing standalone
+  workbench drafts. Placeholder fulfillment preserves occurrence IDs and wiring;
+  behavior extraction redirects bindings and preserves parent expectations.
+  Explicit **Attach owned data** prepares and embeds local exact contracts into
+  behavior, state or workflow facets without a catalog installation.
+- Protected owner identity across editor unmounts and asynchronous replies;
+  checkpoint restoration remounts same-ID editors. Imported inputs and
+  expected-only workflow scenarios survive editing. Structured test contracts
+  remain available after readiness invalidation. Model export retains complete
+  artifact closures and scenarios; recovery export also retains pending buffers.
+  Loading indicators clear when their editor is unmounted.
+- Backend checks cover nominal record/collection boundaries, input fanout,
+  conflicting artifact identities across facets, dangling references, cycles,
+  bounded shared-DAG traversal and expanded-instance budgets. Design hashes
+  exclude designated editor metadata while retaining business fields with the
+  same names. Authenticated check/prepare APIs do not install or persist models;
+  Viewer checks are tested against an unchanged application database hash.
+- Passed locally: complete Go race suite against disposable PostgreSQL 17,
+  final targeted hierarchy/API/Viewer race tests, `go vet ./...`, all **99
+  frontend tests**, Vue/TypeScript checks and the production build. Live API
+  acceptance runs independent cases at all three hierarchy levels. Real Chrome
+  acceptance covers top-down boundaries, compatible placeholder fulfillment,
+  repeated reuse, hierarchy tests, all five contextual editors, graphical data
+  edits, exact owned-data attachment, owner isolation, real IndexedDB reload and
+  checkpoint recovery, and desktop/mobile layout. Captures were inspected.
+- Drafts remain browser-local. Shared immutable hierarchy publication, combined
+  hierarchical state/message/workflow execution and configuration-language
+  round trips remain subsequent work. Existing flat system execution and
+  configuration workspaces retain their established formats. No database schema
+  changes or roadmap completion claims were introduced. See
+  [design hierarchy and usage](DESIGN_HIERARCHY.md).
+
+## Local accounts, RBAC and editor/evidence corrections — 17 November 2026
+
+- Mandatory local accounts with Admin, Engineer and Viewer roles. Operator-token
+  first-admin setup and the database-access administrator CLI have no default
+  password or runtime authentication bypass. API checks enforce roles, current
+  account/session state, same-origin requests and CSRF tokens independently of UI
+  controls. Admin-only operations include account administration and backup reads,
+  reset and restore. Viewer inspection endpoints are explicitly allowlisted and
+  tested against the complete application database hash to prove no persistence.
+- Salted standard-library PBKDF2-SHA256 (600,000 iterations), hashed opaque session
+  tokens, stable derived CSRF, twelve-hour absolute/thirty-minute idle expiry,
+  persistent account/source throttles, atomic session replacement, credential/role
+  revocation and concurrent last-admin protection. Credential tables survive
+  application reset/restore; browser archives exclude credentials.
+- Keyed authenticated workspaces, per-user browser drafts, safe legacy draft
+  claiming and nonce-only cross-tab session notifications. Stale response
+  generations and mismatched response identities are rejected. Voluntary sign-out
+  checks draft saving; reset/restore preserves other accounts' local drafts.
+- System and Component Definition entry points now share one configuration editor.
+  Recovery loading blocks editing, and timing replay hides/stops outside timing
+  workspaces. Actual IndexedDB browser regression retains exact source files and
+  the active file across Definitions → System → Definitions with one editor and
+  no stale-writer conflict.
+- Workflow transitions capture their own status, variables, task and owner state
+  rather than an end-of-drain snapshot. New unified plans/reports use
+  `system-dataflow-6` / `system-scenario-5`. Genuine older saved executions and
+  portable configuration packages still reproduce through the version-5/4 legacy
+  renderer; changed assertions, forged evidence and unsupported versions fail.
+- Passed locally: complete `go test -race -count=1 ./...` against isolated
+  PostgreSQL 17 schemas, `go vet ./...`, 79 frontend tests, Vue/TypeScript checks,
+  production build, Compose configuration validation and all eleven authenticated
+  API acceptance suites. The same eleven suites also passed against the final
+  Docker image built with Go 1.25 and Node 22.
+- Real Chrome browser acceptance passed for setup/sign-in, wrong credentials,
+  account creation/role/activation/password-reset controls, last-admin protection,
+  Engineer writes, Viewer UI/API restrictions, password/session revocation,
+  account draft isolation, cross-tab fencing and mobile layout. The final Docker
+  image passed first-admin setup and the complete authentication suite, plus the
+  configuration suite with real cross-entry draft retention. Maintenance checks
+  passed backup failure/stale snapshots, interrupted-operation recovery, old-tab
+  fencing, damaged-file rejection and preservation of another account's drafts.
+  Desktop/mobile captures were inspected.
+- Patched DOMPurify and minimatch overrides resolve the dependency advisories
+  found during installation; the final Docker dependency audit reports zero
+  vulnerabilities. The existing large Monaco bundle warning remains.
+- Temporary test processes, PostgreSQL/app containers and their network were
+  stopped/removed. The existing running studio and its database were untouched.
+  Setup and deployment instructions: [AUTHENTICATION.md](AUTHENTICATION.md).
+  Local role enforcement does not claim tenant isolation, signed releases or live
+  runtime authority; existing milestone accounting is unchanged.
+
+## Studio backup, reset and restore — 15 November 2026
+
+- Global backup/reset/restore dialog; downloadable and retained archives include
+  the 18 application tables, current-browser drafts/checkpoints and ribbon settings.
+  Restore creates a safety backup before replacing data. Built-ins remain.
+- Snapshot comparison, PostgreSQL request leases, API epochs and IndexedDB
+  generations protect against stale writes. Durable browser intent and idempotent
+  server retries recover an interrupted reset/restore.
+- Local targeted PostgreSQL tests passed for all-table round trips, 64-bit values,
+  unrelated-table preservation, retained history, concurrent edits, FK rollback,
+  cross-instance leases, confirmation and cross-origin/stale-session rejection.
+- All Go packages passed with race detection (the server package was rerun after
+  preserving HTTP 408 for cancelled request leases); `go vet ./...`, 56 frontend
+  tests, TypeScript checks and the production build passed locally. Chromium and
+  Docker Compose checks passed on `bcf67b8` (workflow `43769348054`). Browser
+  acceptance covers failed backup, stale-snapshot rejection, download, a simulated
+  storage failure after server commit, reload/recovery, old-tab fencing, damaged
+  file rejection, restore and retained-backup selection. Desktop/mobile captures
+  were inspected; the dialog header/footer were then kept outside its scroll area.
+  No user workspace was reset during development.
+- Guide: `docs/BACKUP_AND_RESET.md`. **M1 100%; weighted roadmap 33%, unchanged.**
+
+## Language tutorial and source examples — 15 November 2026
+
+- Added a task-oriented tutorial, an example index, primitive/binding reference,
+  exact model-source links and the component/extraction API request fields.
+- Added complete `basics`, `counter` and `expected-failure` projects. Each component
+  has its own source and testbench. Existing hierarchy, reuse and inspection
+  projects are included in the documented learning sequence.
+- `go test ./cmd/configcheck -count=1` and `go vet ./cmd/configcheck` pass. The new
+  acceptance test reads all six actual projects: 56 positive experiments pass;
+  the negative control compiles, runs, reports expected 24 versus observed 23,
+  and passes after the documented expectation repair.
+- Also ran the built CLI on all six projects, checked their case counts and exit
+  codes, and packed, verified and replayed Counter's four experiments. Relative
+  documentation links were checked against the repository files.
+- Engine and UI implementations are unchanged by this documentation increment.
+  **M1 100%; weighted roadmap 33%**, unchanged.
+
+## Component creation and extraction — 15 November 2026
+
+- Explicit **New component** creates a scalar identity starter, its own source and
+  TODO testbench, and entry imports. New workspaces remain empty. **Extract
+  primitive** turns an inline scalar operation into a typed child with nested
+  source/testbench files, retaining parent node identity, bindings, comments,
+  fixtures, position and colour. Existing test expectations are not rewritten.
+- Backend tests cover all eleven scalar operations (including both select
+  branches), literals, upstream component outputs, child compilation without its
+  parent, unchanged parent expectations, safe names, occupied folders and stale
+  hashes. The extraction adds an invocation and therefore changes trace paths,
+  call counts and depth usage; it is not a formal execution-budget equivalence
+  proof. Structured and parameterized extraction require explicit authoring.
+- Passed locally: complete `go test -race -count=1 ./...` with PostgreSQL,
+  `go vet ./...`, Go build, 56 frontend tests, Vue/TypeScript checks and production
+  build, and live configuration acceptance in a disposable PostgreSQL schema.
+  The live exercise starts empty, creates/extracts a hierarchy, verifies unfinished
+  testbenches fail, then supplies independent parent/child expectations and passes
+  both. The existing 56-artifact/43-experiment and hierarchy acceptance still pass.
+- Chromium acceptance passed on code commit `7ac06fe` in workflow `43758382483`,
+  including creation/extraction, editing a generated TODO testbench into a passing
+  independent test, and mobile creation-form overflow checks. Desktop hierarchy
+  and mobile form captures were inspected. The Docker Compose build and all
+  container API checks also passed. Local browser launch remains unavailable under
+  the workspace socket policy.
+- Instructions: **Create your own component hierarchy** in
+  `docs/CONFIGURATION_LANGUAGE.md`. **M1 100%; weighted roadmap 33%**, unchanged.
+
+## Component authoring workspace — 15 November 2026
+
+- Replaced the configuration textarea with locally bundled Monaco, including its
+  CSS, icon font and editor worker. Added nested composition and filesystem trees,
+  file tabs, breadcrumbs, Back/Forward, per-file editor state, inline diagnostics,
+  contextual suggestions, definition jumps, formatting and safe rename actions.
+- Added an actual three-level project with four independent testbenches. Full and
+  component-scoped runs use the existing engines. Zero selected tests cannot pass;
+  newly scaffolded testbenches intentionally fail until their oracle is supplied.
+  Scoped evidence is rejected as a whole-package report.
+- Folder organization rewrites imports, preserves comments and whole modules, and
+  rejects changes to compiled content or independent expectations. Reused modules
+  stay shared; explicit source conflicts remain protected.
+- **Passed locally:** complete Go race suite with PostgreSQL, `go vet ./...`, Go
+  build, 56 frontend tests, TypeScript/Vue production build, the live configuration
+  API acceptance (56 artifacts/43 experiments plus four nested example tests),
+  and the hierarchy example through the standalone CLI. Additional Go tests cover
+  folder idempotence, stale hashes, scoped evidence and entry-file test scaffolds.
+- **Passed in Chromium CI:** Monaco and its production CSS/worker/font under the
+  Go server CSP; raw source retains typed spaces across file changes; per-file undo,
+  find, three-level navigation, component/full test execution, no horizontal overflow
+  at 1440×1000 and 390×844, and mobile plane icons contained within the header.
+  Desktop and mobile screenshots were inspected from workflow run `43745393916`
+  (code commit `2ecfa23`). Docker Compose build and all container API checks also
+  passed. Manual usability review with the engineer remains separate.
+- Browser testing uses Ubuntu 24.04, supported by the pinned Playwright version.
+  Monaco uses its established input mode after a real-browser test reproduced
+  dropped spaces with experimental EditContext. Internal compilation no longer
+  emits duplicate run notifications; mobile toast height is bounded. Local Chromium
+  cannot start under this workspace's Unix-socket policy, so browser evidence comes
+  from CI. The lazy Monaco bundle is roughly 1 MiB compressed (Vite size warning).
+- **M1 100%; weighted roadmap 33%**, unchanged by this authoring UX work.
+
+## Configuration Language 1.0 — 15 November 2026
+
+- Six authoring gates implemented: versioned parsing/AST and typed diagnostics;
+  local modules, parameters and fixtures; all eight current artifact kinds;
+  shared-engine experiments; source/canvas editing; and portable immutable packages.
+- The reference project compiles **56 artifacts in 100 source files** and passes
+  **43 independently expected experiments**. It includes 37 inspection exercises
+  plus six shared M1 scenarios. The two-module reuse example passes two separate
+  expectations. Legacy stock migration preserves all nine component test cases.
+- The installed catalog and portable compiler share `internal/assembly` resolution,
+  compatibility checking and execution planning. No independent runtime semantics
+  were introduced. Timed deployment experiments remain separate from logical
+  workflow/state/message execution.
+- **Passed:** full `go test -race -count=1 ./...` against isolated PostgreSQL schemas,
+  `go vet ./...`, backend and standalone CLI builds, **53 frontend tests** and Vue
+  production build. Three mounted Vue checks cover empty creation, visible navigation
+  despite ribbon collapse, source-backed graph edits/test execution, and stale
+  response protection. Compiler fuzzing completed 3,713 executions without failure.
+- All eleven live API acceptance scripts passed, including the new configuration
+  suite. CLI package generation and fresh replay succeeded without PostgreSQL.
+  Tests reject wrong expectations, missing observations, corrupt provenance, unknown
+  fields, stale edit hashes, escaping imports, cycles and excessive fixture expansion.
+- PostgreSQL tests cover transaction rollback on a later artifact conflict,
+  concurrent/idempotent installation, immutable release snapshots and reopening.
+  A package with evidence is re-executed before installation; structural verification
+  alone is not presented as proof that its supplied test report is authentic.
+- Manual browser/mobile visual review and local Docker execution remain pending;
+  the existing Vite chunk-size warning remains. Source hashes are integrity metadata,
+  not signing, authorization or implementation-build attestation.
+- **Configuration-language gates 6/6 (100% of the bounded authoring scope).
+  M1 remains 100%; overall roadmap remains 33%.**
+  Review with [CONFIGURATION_LANGUAGE.md](CONFIGURATION_LANGUAGE.md).
+
+
+## Complete component source and testbench — 15 November 2026
+
+- LCE Source 0.2 compiles scalar component bodies into generated data schemas,
+  pure decision packages, an owned state machine, immutable definition pins and
+  a demonstration system. Existing M1 assembly remains compatible. The stock
+  component has 12 generated primitive nodes; its authored testbench runs nine
+  independent cases, 22 steps and 74 checks.
+- Cases cover reservation/exhaustion, denied quantities and wrong owners,
+  rollback, lost replies, restart/replay, stale revisions, changed requests under
+  the same ID, another domain and invalid initial state. Mutation tests prove
+  incorrect status, outputs, state, revision, receipt/effect counts, event payload
+  and reply-loss assertions fail with source locations. Another component checks
+  multiple commands, strings, Booleans, durable values and volatile reset.
+- PostgreSQL integration checks compilation without installation, idempotent
+  catalog installation, immutable-version conflicts and new-version publication.
+  Seven default-fixture cases also execute through the installed system model;
+  states, revisions, receipts and event payloads match the source testbench,
+  with saved system replay matching. The two fixture-override cases run in the
+  standalone testbench; overrides do not alter installed definitions.
+- **Passed:** full `go test -race -count=1 ./...` with PostgreSQL, `go vet ./...`,
+  backend and CGO-disabled builds, 46 frontend tests, Vue production build and
+  the full live `scripts/acceptance-system.mjs` suite. The CLI checks successful
+  execution and nonzero exits for failed assertions and malformed source.
+  Parser fuzzing completed 41,366 executions without failure.
+- Components → Component definitions → Source & testbench exposes compile,
+  test, explicit install, diagnostic selection, trace inspection and evidence
+  download. Browser autosave includes source and the last report; stale evidence
+  is labeled. System Source retains explicit checked application to the canvas.
+- Manual browser/mobile usability and local Docker execution remain unverified;
+  the existing Vite chunk-size warning remains. Testbench evidence includes exact
+  source and hash; existing saved system evidence does not yet include source.
+  These are bounded offline checks, not production execution or formal proof.
+- **M1 100%; overall roadmap 33%, unchanged.** No milestone credit is added for
+  this UX experiment. Follow [COMPONENT_SOURCE_GUIDE.md](COMPONENT_SOURCE_GUIDE.md)
+  for manual inspection and [SOURCE_AUTHORING_EXPERIMENT.md](SOURCE_AUTHORING_EXPERIMENT.md)
+  for the supported language and limits.
+
+## VHDL-style authoring experiment — 15 November 2026
+
+- Separate branch `codex/vhdl-style-authoring` adds bounded LCE Assembly 0.1,
+  a VHDL-inspired component-assembly frontend into the existing system model.
+  Standard VHDL, component behavior bodies, generics and new runtime semantics
+  are not implemented. The existing graphical and execution paths are retained.
+- Source has line/column diagnostics, a CLI, pure compile/example APIs, an
+  independently autosaved UI draft, file import/export, compiled JSON preview
+  and explicit apply after catalog/provider preparation. Stale source or canvas
+  changes block applying the prior result. Canvas edits do not rewrite source.
+- The 31-line M1 source produces the exact same prepared plan and reports as the
+  reference example. All six scenarios and immutable saved replays pass. Missing
+  dependencies, wrong owner mappings, malformed syntax, duplicate declarations,
+  unsupported generics, request shapes and source limits are checked.
+- Full Go race suite against PostgreSQL, go vet, backend/static builds, Vue
+  production build, all 46 frontend tests and live system API acceptance passed.
+  Parser fuzzing completed 98,093 executions without failure. Existing Vite
+  chunk-size warning remains. Dockerfile now includes the embedded source sample;
+  local Docker/container verification is unavailable because Docker is absent.
+- Browser/manual authoring acceptance remains pending. Source text is exported
+  separately and is not yet attached to saved execution provenance. No milestone
+  credit is added: **M1 100%; overall 33%**. See
+  [SOURCE_AUTHORING_EXPERIMENT.md](SOURCE_AUTHORING_EXPERIMENT.md).
+
 ## M1 connected offline engineering model — 14 November 2026
 
 - Workflows now use the existing system state sessions and budget. Pure decisions,

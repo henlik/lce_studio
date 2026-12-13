@@ -69,7 +69,7 @@ New Go package internal/behavior, Version="0.4.0". `Evaluate(ctx context.Context
 - POST /api/components/test body `{bundle}` →200 TestResult,422 invalid bundle,408 cancellation,429 busy. Test outcomes are not automatically installed or saved.
 - Health version 0.4.0. Existing run APIs and schemas unchanged. Existing simulation Version remains0.3.0 because its implementation/semantics are unchanged.
 
-Store methods names owned by API/store agent; coordinate with root. No authentication added to studio itself. Modelled authorization is a pure decision demonstration, not a production IAM/security boundary.
+Modelled authorization is a pure decision demonstration. It is independent from the studio account authentication and API role enforcement described in [AUTHENTICATION.md](AUTHENTICATION.md).
 
 ## Examples / acceptance
 

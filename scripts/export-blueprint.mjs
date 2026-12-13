@@ -40,10 +40,17 @@ security policies or release authority. These runtime services are planned.
 both planes. Security work starts with the engineering model, before autonomous
 runtime execution is introduced.
 
-Component Data, State, Messages and Workflows are now grouped under Components.
-Their artifacts remain independently versioned. Component definitions now own
-named aspect pins and open exact artifacts in their editors with return context.
-Definitions inspect dependency closures and check declared aspect-link types.
+Interface & behavior now owns a shared graphical component document. Data,
+State, Messages and Workflows open contextual aspect editors for its selected
+definition. Reusable definitions, child instances, declared boundaries and
+top-down placeholders share one document with account-scoped browser recovery
+and complete JSON import/export. Supported pure hierarchies lower to the
+existing recursive engine. Draft validity, publication readiness and execution
+readiness are distinct; hierarchical state/message/workflow execution and shared
+hierarchy releases remain subsequent work. Configuration-language expansion is
+deferred until this graphical foundation is established. Existing immutable
+component manifests and independently versioned artifact catalogs remain
+available; they inspect exact dependency closures and aspect-link types.
 System-wide typed connections and dependency closures are now checked.
 Bounded pure and selected-entry state graphs execute with deterministic token traces
 and exact offline modeled-state provider bindings. Shared graph scenarios retain state
@@ -63,6 +70,11 @@ the timing/deployment simulator uses its existing project model under Simulation
 Design opens System architecture and its installed library. Library sections distinguish
 components, supporting services and actors/workload. The separate timing-profile library
 retains its existing simulation behavior; these models are not silently merged.
+
+Local Admin/Engineer/Viewer accounts now protect the shared studio API and browser
+workspaces. Account administration and recovery require Admin. This establishes
+local role enforcement; tenant isolation, workload identities, signed releases and
+runtime authority remain separate gates. See [accounts and roles](AUTHENTICATION.md).
 
 ## Implementation sequence
 

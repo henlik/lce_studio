@@ -63,8 +63,7 @@ const nodes = computed(() =>
       outputs,
       height: 62 + Math.max(inputs.length, outputs.length, 1) * 25,
       title: node.component
-        ? nestedPackage(node, props.dependencies)?.name ||
-          node.component.packageId
+        ? `${node.iteration ? (node.iteration.mode === "fold" ? "Fold" : "Repeat") + " ≤" + node.iteration.maxIterations + " · " : ""}${nestedPackage(node, props.dependencies)?.name || node.component.packageId}`
         : props.primitives.find((p) => p.op === node.op)?.name ||
           node.op ||
           "Unknown operation",

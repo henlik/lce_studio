@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { authenticatedFetch as fetch } from './auth-client.mjs';
 // Independent HTTP references for pure recursive components. No elapsed wall
 // time or evaluator operation count is presented as a physical simulation.
 // Use a disposable database: immutable catalog/evaluation evidence is retained.

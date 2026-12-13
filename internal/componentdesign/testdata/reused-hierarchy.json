@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 1,
+  "root": "test.root",
+  "definitions": [
+    {
+      "id": "test.root",
+      "version": "1.0.0",
+      "name": "Two independent occurrences",
+      "description": "",
+      "ports": [
+        {
+          "name": "left",
+          "direction": "input",
+          "type": "integer",
+          "binding": {
+            "child": "first",
+            "interface": "inputs",
+            "port": "value"
+          }
+        },
+        {
+          "name": "right",
+          "direction": "input",
+          "type": "integer",
+          "binding": {
+            "child": "second",
+            "interface": "inputs",
+            "port": "value"
+          }
+        },
+        {
+          "name": "leftResult",
+          "direction": "output",
+          "type": "integer",
+          "binding": {
+            "child": "first",
+            "interface": "outputs",
+            "port": "result"
+          }
+        },
+        {
+          "name": "rightResult",
+          "direction": "output",
+          "type": "integer",
+          "binding": {
+            "child": "second",
+            "interface": "outputs",
+            "port": "result"
+          }
+        }
+      ],
+      "aspects": [],
+      "children": [
+        {
+          "id": "first",
+          "name": "First middle instance",
+          "definitionId": "test.middle",
+          "ports": [
+            {
+              "name": "value",
+              "direction": "input",
+              "type": "integer"
+            },
+            {
+              "name": "result",
+              "direction": "output",
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "id": "second",
+          "name": "Second middle instance",
+          "definitionId": "test.middle",
+          "ports": [
+            {
+              "name": "value",
+              "direction": "input",
+              "type": "integer"
+            },
+            {
+              "name": "result",
+              "direction": "output",
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "connections": [],
+      "tests": [
+        {
+          "name": "Different inputs stay independent",
+          "inputs": {
+            "left": {
+              "type": "integer",
+              "integer": 3
+            },
+            "right": {
+              "type": "integer",
+              "integer": 7
+            }
+          },
+          "expected": {
+            "leftResult": {
+              "type": "integer",
+              "integer": 4
+            },
+            "rightResult": {
+              "type": "integer",
+              "integer": 8
+            }
+          }
+        },
+        {
+          "name": "Zero and larger input retain separate occurrences",
+          "inputs": {
+            "left": {
+              "type": "integer",
+              "integer": 0
+            },
+            "right": {
+              "type": "integer",
+              "integer": 11
+            }
+          },
+          "expected": {
+            "leftResult": {
+              "type": "integer",
+              "integer": 1
+            },
+            "rightResult": {
+              "type": "integer",
+              "integer": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "test.middle",
+      "version": "1.0.0",
+      "name": "Reusable middle",
+      "description": "",
+      "ports": [
+        {
+          "name": "value",
+          "direction": "input",
+          "type": "integer",
+          "binding": {
+            "child": "leafInstance",
+            "interface": "inputs",
+            "port": "value"
+          }
+        },
+        {
+          "name": "result",
+          "direction": "output",
+          "type": "integer",
+          "binding": {
+            "child": "leafInstance",
+            "interface": "outputs",
+            "port": "result"
+          }
+        }
+      ],
+      "aspects": [],
+      "children": [
+        {
+          "id": "leafInstance",
+          "name": "Leaf occurrence",
+          "definitionId": "test.leaf",
+          "ports": [
+            {
+              "name": "value",
+              "direction": "input",
+              "type": "integer"
+            },
+            {
+              "name": "result",
+              "direction": "output",
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "connections": [],
+      "tests": [
+        {
+          "name": "Middle independently adds one",
+          "inputs": {
+            "value": {
+              "type": "integer",
+              "integer": 4
+            }
+          },
+          "expected": {
+            "result": {
+              "type": "integer",
+              "integer": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "test.leaf",
+      "version": "1.0.0",
+      "name": "Increment component",
+      "description": "",
+      "ports": [
+        {
+          "name": "value",
+          "direction": "input",
+          "type": "integer",
+          "binding": {
+            "slot": "rule",
+            "interface": "inputs",
+            "port": "value"
+          }
+        },
+        {
+          "name": "result",
+          "direction": "output",
+          "type": "integer",
+          "binding": {
+            "slot": "rule",
+            "interface": "outputs",
+            "port": "result"
+          }
+        }
+      ],
+      "aspects": [
+        {
+          "slot": "rule",
+          "kind": "component",
+          "body": {
+            "bundle": {
+              "schemaVersion": 1,
+              "root": {
+                "packageId": "test.increment-behavior",
+                "version": "1.0.0",
+                "digest": "5ef450ce2c64a4dc76dd733116b487d7c31a2b12b8dd084ddd49c9450b2137c5"
+              },
+              "packages": [
+                {
+                  "package": {
+                    "schemaVersion": 2,
+                    "id": "test.increment-behavior",
+                    "version": "1.0.0",
+                    "name": "Increment rule",
+                    "description": "",
+                    "author": "Acceptance author",
+                    "license": "MIT",
+                    "kernel": "composite",
+                    "capabilities": [
+                      "design",
+                      "evaluate"
+                    ],
+                    "config": {
+                      "processingMs": {
+                        "default": 0,
+                        "min": 0,
+                        "max": 0
+                      },
+                      "capacity": {
+                        "default": 0,
+                        "min": 0,
+                        "max": 0
+                      },
+                      "memoryMb": {
+                        "default": 0,
+                        "min": 0,
+                        "max": 0
+                      },
+                      "deduplicate": false
+                    },
+                    "behavior": {
+                      "inputs": [
+                        {
+                          "name": "value",
+                          "type": "integer"
+                        }
+                      ],
+                      "outputs": [
+                        {
+                          "name": "result",
+                          "type": "integer"
+                        }
+                      ],
+                      "nodes": [
+                        {
+                          "id": "increment",
+                          "op": "add",
+                          "inputs": {
+                            "left": {
+                              "input": "value"
+                            },
+                            "right": {
+                              "literal": {
+                                "type": "integer",
+                                "integer": 1
+                              }
+                            }
+                          },
+                          "position": {
+                            "x": 0,
+                            "y": 0
+                          }
+                        }
+                      ],
+                      "bindings": {
+                        "result": {
+                          "node": "increment",
+                          "port": "result"
+                        }
+                      }
+                    }
+                  },
+                  "digest": "5ef450ce2c64a4dc76dd733116b487d7c31a2b12b8dd084ddd49c9450b2137c5"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "children": [],
+      "connections": [],
+      "tests": [
+        {
+          "name": "Leaf adds one",
+          "inputs": {
+            "value": {
+              "type": "integer",
+              "integer": 3
+            }
+          },
+          "expected": {
+            "result": {
+              "type": "integer",
+              "integer": 4
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

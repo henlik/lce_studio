@@ -12,7 +12,8 @@ import (
 	"software-studio/internal/workflow"
 )
 
-const UnifiedVersion = "system-dataflow-5"
+const LegacyUnifiedVersion = "system-dataflow-5"
+const UnifiedVersion = "system-dataflow-6"
 
 type WorkflowOwner struct {
 	OwnerID string `json:"ownerId"`
@@ -470,6 +471,40 @@ func runWorkflowStep(ctx context.Context, p Plan, step ScenarioStep, runtime *sc
 	events := []Event{}
 	running := runtime.workflows[c.InstanceID]
 	kind := step.Kind
+	transitionBytes := 0
+	observe := func(snapshot workflow.TransitionSnapshot) error {
+		evidence := &WorkflowEvidence{WorkflowID: running.task.ID, InstanceID: c.InstanceID, Status: snapshot.Status,
+			Outcome: snapshot.Outcome, CurrentNode: snapshot.CurrentNode, Task: snapshot.Task,
+			Variables: snapshot.Variables, Outputs: snapshot.Outputs, Step: &snapshot.Step}
+		event := Event{Kind: "workflow_" + snapshot.Step.Kind, TaskID: running.task.ID, Workflow: evidence, Values: snapshot.Step.Assignments}
+		if snapshot.Step.State != nil && snapshot.Owner != nil {
+			event.Kind = "completed"
+			for _, owner := range running.task.Owners {
+				if ownerID(owner.TaskID) == snapshot.Step.State.InstanceID {
+					event.TaskID = owner.TaskID
+					for _, task := range p.Tasks {
+						if task.ID == owner.TaskID {
+							event.State = &StateEvidence{Provider: task.State.Provider, Step: *snapshot.Step.State, Instance: *snapshot.Owner, Command: workflowCommandName(running.task, snapshot.Step.NodeID)}
+						}
+					}
+				}
+			}
+		}
+		encoded, err := json.Marshal(event)
+		if err != nil {
+			return err
+		}
+		transitionBytes += len(encoded)
+		if transitionBytes > MaxBytes/2 {
+			return fmt.Errorf("workflow transition trace exceeds 2 MiB")
+		}
+		events = append(events, event)
+		return nil
+	}
+	if running != nil && p.EngineVersion != LegacyUnifiedVersion {
+		running.session.ObserveTransitions(observe)
+		defer running.session.ObserveTransitions(nil)
+	}
 	if kind == "workflow_start" {
 		encoded, _ := json.Marshal(c)
 		fingerprint := string(encoded)
@@ -489,11 +524,17 @@ func runWorkflowStep(ctx context.Context, p Plan, step ScenarioStep, runtime *sc
 		for _, o := range f.Owners {
 			owners[o.OwnerID] = workflow.SharedOwner{Session: runtime.sessions[o.TaskID], InstanceID: ownerID(o.TaskID)}
 		}
-		session, err := workflow.NewSharedSession(ctx, f.Lock, c.Inputs, owners, runtime.budget, workflowNamespace(f.ID+"/"+c.InstanceID), c.Faults)
+		running = &runningWorkflow{task: f, fingerprint: fingerprint, pending: map[string]pendingWorkflow{}}
+		observers := []workflow.TransitionObserver{}
+		if p.EngineVersion != LegacyUnifiedVersion {
+			observers = append(observers, observe)
+		}
+		session, err := workflow.NewSharedSession(ctx, f.Lock, c.Inputs, owners, runtime.budget, workflowNamespace(f.ID+"/"+c.InstanceID), c.Faults, observers...)
 		if err != nil {
 			return nil, workflow.Result{}, err
 		}
-		running = &runningWorkflow{task: f, session: session, fingerprint: fingerprint, pending: map[string]pendingWorkflow{}}
+		running.session = session
+		defer session.ObserveTransitions(nil)
 		runtime.workflows[c.InstanceID] = running
 		runtime.workflowOrder = append(runtime.workflowOrder, c.InstanceID)
 	} else if kind == "workflow_restart" {
@@ -541,6 +582,9 @@ func runWorkflowStep(ctx context.Context, p Plan, step ScenarioStep, runtime *sc
 	result, err := running.session.Snapshot(ctx)
 	if err != nil {
 		return nil, workflow.Result{}, err
+	}
+	if p.EngineVersion != LegacyUnifiedVersion {
+		running.emitted = len(result.Steps)
 	}
 	emitWorkflow(c.InstanceID, running, result, kind, &events, p)
 	if result.Task != nil {

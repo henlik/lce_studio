@@ -1,0 +1,2151 @@
+{
+  "schemaVersion": 1,
+  "root": "health.reception.observation-history",
+  "definitions": [
+    {
+      "id": "health.reception.observation-history",
+      "version": "0.1.0",
+      "name": "Observation history",
+      "description": "Reusable modeled observation stream. Configure one state instance per encounter and observation code. Append never removes previous measurements. The latest projection is a history index and measured time, with accepted append order breaking ties. Fever-arrival tags and clinician protocols belong to separate owners.",
+      "ports": [
+        {
+          "name": "observation",
+          "direction": "input",
+          "type": "record",
+          "recordRef": {
+            "contractId": "health.reception-observations",
+            "version": "0.1.0",
+            "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+            "record": "Observation"
+          },
+          "binding": {
+            "slot": "history",
+            "interface": "command/append/inputs",
+            "port": "observation"
+          }
+        },
+        {
+          "name": "historyLength",
+          "direction": "output",
+          "type": "integer",
+          "binding": {
+            "slot": "history",
+            "interface": "command/append/outputs",
+            "port": "historyLength"
+          }
+        },
+        {
+          "name": "latestIndex",
+          "direction": "output",
+          "type": "integer",
+          "binding": {
+            "slot": "history",
+            "interface": "command/append/outputs",
+            "port": "latestIndex"
+          }
+        },
+        {
+          "name": "latestMeasuredAtMs",
+          "direction": "output",
+          "type": "integer",
+          "binding": {
+            "slot": "history",
+            "interface": "command/append/outputs",
+            "port": "latestMeasuredAtMs"
+          }
+        },
+        {
+          "name": "latestObservationId",
+          "direction": "output",
+          "type": "string",
+          "binding": {
+            "slot": "history",
+            "interface": "command/append/outputs",
+            "port": "latestObservationId"
+          }
+        }
+      ],
+      "aspects": [
+        {
+          "slot": "observations",
+          "kind": "data",
+          "body": {
+            "contract": {
+              "contract": {
+                "schemaVersion": 1,
+                "id": "health.reception-observations",
+                "version": "0.1.0",
+                "name": "Reception observations",
+                "description": "Synthetic flat observations. valueScaled / scale is the recorded quantity in unit; scale is positive. Times are explicit integer milliseconds. These fields do not prescribe clinical thresholds, convert units or authenticate a recorder.",
+                "author": "LCE Studio contributors",
+                "license": "MIT",
+                "records": [
+                  {
+                    "name": "Observation",
+                    "fields": [
+                      {
+                        "name": "observationId",
+                        "type": "string"
+                      },
+                      {
+                        "name": "encounterId",
+                        "type": "string"
+                      },
+                      {
+                        "name": "code",
+                        "type": "string"
+                      },
+                      {
+                        "name": "valueScaled",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "scale",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "unit",
+                        "type": "string"
+                      },
+                      {
+                        "name": "measuredAtMs",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "recordedAtMs",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "recorder",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "name": "Observations",
+                    "record": "Observation",
+                    "primaryKey": [
+                      "observationId"
+                    ],
+                    "uniqueKeys": [],
+                    "position": {
+                      "x": 100,
+                      "y": 80
+                    }
+                  }
+                ],
+                "relationships": []
+              },
+              "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa"
+            },
+            "fixture": {
+              "name": "Synthetic temperature measurements",
+              "rows": {
+                "Observations": [
+                  {
+                    "code": {
+                      "type": "string",
+                      "string": "body-temperature"
+                    },
+                    "encounterId": {
+                      "type": "string",
+                      "string": "encounter-100"
+                    },
+                    "measuredAtMs": {
+                      "type": "integer",
+                      "integer": 1000
+                    },
+                    "observationId": {
+                      "type": "string",
+                      "string": "observation1"
+                    },
+                    "recordedAtMs": {
+                      "type": "integer",
+                      "integer": 1100
+                    },
+                    "recorder": {
+                      "type": "string",
+                      "string": "synthetic-clinician"
+                    },
+                    "scale": {
+                      "type": "integer",
+                      "integer": 10
+                    },
+                    "unit": {
+                      "type": "string",
+                      "string": "Cel"
+                    },
+                    "valueScaled": {
+                      "type": "integer",
+                      "integer": 392
+                    }
+                  },
+                  {
+                    "code": {
+                      "type": "string",
+                      "string": "body-temperature"
+                    },
+                    "encounterId": {
+                      "type": "string",
+                      "string": "encounter-100"
+                    },
+                    "measuredAtMs": {
+                      "type": "integer",
+                      "integer": 2000
+                    },
+                    "observationId": {
+                      "type": "string",
+                      "string": "observation2"
+                    },
+                    "recordedAtMs": {
+                      "type": "integer",
+                      "integer": 2100
+                    },
+                    "recorder": {
+                      "type": "string",
+                      "string": "synthetic-clinician"
+                    },
+                    "scale": {
+                      "type": "integer",
+                      "integer": 10
+                    },
+                    "unit": {
+                      "type": "string",
+                      "string": "Cel"
+                    },
+                    "valueScaled": {
+                      "type": "integer",
+                      "integer": 370
+                    }
+                  },
+                  {
+                    "code": {
+                      "type": "string",
+                      "string": "body-temperature"
+                    },
+                    "encounterId": {
+                      "type": "string",
+                      "string": "encounter-100"
+                    },
+                    "measuredAtMs": {
+                      "type": "integer",
+                      "integer": 1500
+                    },
+                    "observationId": {
+                      "type": "string",
+                      "string": "observation3"
+                    },
+                    "recordedAtMs": {
+                      "type": "integer",
+                      "integer": 3000
+                    },
+                    "recorder": {
+                      "type": "string",
+                      "string": "synthetic-clinician"
+                    },
+                    "scale": {
+                      "type": "integer",
+                      "integer": 10
+                    },
+                    "unit": {
+                      "type": "string",
+                      "string": "Cel"
+                    },
+                    "valueScaled": {
+                      "type": "integer",
+                      "integer": 385
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "slot": "history",
+          "kind": "state",
+          "body": {
+            "machine": {
+              "machine": {
+                "schemaVersion": 1,
+                "id": "health.reception.observation-history-owner",
+                "version": "0.1.0",
+                "name": "Observation history stream",
+                "description": "One encounter and observation-code stream per instance. Override streamEncounterId and code in the scenario's instance initial values. Durable means modeled restart survival. This is bounded offline evidence, not live database persistence, authorization or globally unique observation-ID enforcement. Retrying the same command ID/request replays its receipt; use the observation ID as the stable append command ID.",
+                "author": "LCE Studio contributors",
+                "license": "MIT",
+                "dataContracts": [
+                  {
+                    "contract": {
+                      "schemaVersion": 1,
+                      "id": "health.reception-observations",
+                      "version": "0.1.0",
+                      "name": "Reception observations",
+                      "description": "Synthetic flat observations. valueScaled / scale is the recorded quantity in unit; scale is positive. Times are explicit integer milliseconds. These fields do not prescribe clinical thresholds, convert units or authenticate a recorder.",
+                      "author": "LCE Studio contributors",
+                      "license": "MIT",
+                      "records": [
+                        {
+                          "name": "Observation",
+                          "fields": [
+                            {
+                              "name": "observationId",
+                              "type": "string"
+                            },
+                            {
+                              "name": "encounterId",
+                              "type": "string"
+                            },
+                            {
+                              "name": "code",
+                              "type": "string"
+                            },
+                            {
+                              "name": "valueScaled",
+                              "type": "integer"
+                            },
+                            {
+                              "name": "scale",
+                              "type": "integer"
+                            },
+                            {
+                              "name": "unit",
+                              "type": "string"
+                            },
+                            {
+                              "name": "measuredAtMs",
+                              "type": "integer"
+                            },
+                            {
+                              "name": "recordedAtMs",
+                              "type": "integer"
+                            },
+                            {
+                              "name": "recorder",
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      ],
+                      "entities": [
+                        {
+                          "name": "Observations",
+                          "record": "Observation",
+                          "primaryKey": [
+                            "observationId"
+                          ],
+                          "uniqueKeys": [],
+                          "position": {
+                            "x": 100,
+                            "y": 80
+                          }
+                        }
+                      ],
+                      "relationships": []
+                    },
+                    "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa"
+                  }
+                ],
+                "state": [
+                  {
+                    "name": "streamEncounterId",
+                    "type": "string",
+                    "durability": "durable",
+                    "initial": {
+                      "type": "string",
+                      "string": ""
+                    }
+                  },
+                  {
+                    "name": "code",
+                    "type": "string",
+                    "durability": "durable",
+                    "initial": {
+                      "type": "string",
+                      "string": ""
+                    }
+                  },
+                  {
+                    "name": "history",
+                    "type": "collection",
+                    "recordRef": {
+                      "contractId": "health.reception-observations",
+                      "version": "0.1.0",
+                      "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                      "record": "Observation"
+                    },
+                    "durability": "durable",
+                    "initial": {
+                      "type": "collection",
+                      "recordRef": {
+                        "contractId": "health.reception-observations",
+                        "version": "0.1.0",
+                        "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                        "record": "Observation"
+                      },
+                      "collection": []
+                    }
+                  },
+                  {
+                    "name": "latestIndex",
+                    "type": "integer",
+                    "durability": "durable",
+                    "initial": {
+                      "type": "integer",
+                      "integer": -1
+                    }
+                  },
+                  {
+                    "name": "latestMeasuredAtMs",
+                    "type": "integer",
+                    "durability": "durable",
+                    "initial": {
+                      "type": "integer",
+                      "integer": -1
+                    }
+                  },
+                  {
+                    "name": "latestObservationId",
+                    "type": "string",
+                    "durability": "durable",
+                    "initial": {
+                      "type": "string",
+                      "string": ""
+                    }
+                  }
+                ],
+                "effects": [],
+                "commands": [
+                  {
+                    "name": "append",
+                    "inputs": [
+                      {
+                        "name": "observation",
+                        "type": "record",
+                        "recordRef": {
+                          "contractId": "health.reception-observations",
+                          "version": "0.1.0",
+                          "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                          "record": "Observation"
+                        }
+                      }
+                    ],
+                    "outputs": [
+                      {
+                        "name": "historyLength",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "latestIndex",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "latestMeasuredAtMs",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "latestObservationId",
+                        "type": "string"
+                      }
+                    ],
+                    "decision": {
+                      "schemaVersion": 1,
+                      "root": {
+                        "packageId": "health.reception.append-observation",
+                        "version": "0.1.0",
+                        "digest": "a0e0f367f9bcae439f9de44c2b422320d084ad3b181541eb937cf3eac19dabc7"
+                      },
+                      "packages": [
+                        {
+                          "package": {
+                            "schemaVersion": 3,
+                            "id": "health.reception.append-observation",
+                            "version": "0.1.0",
+                            "name": "Append observation and project latest",
+                            "description": "Pure bounded decision for one configured encounter/code stream. History preserves accepted append order. Latest is greatest measuredAtMs; equal times choose the later accepted append. A late older measurement remains in history. No clinical alert is created or cleared. The 64 KiB value and state bounds, 64 owner receipts and bounded evidence can stop an experiment before 128 records.",
+                            "author": "LCE Studio contributors",
+                            "license": "MIT",
+                            "kernel": "composite",
+                            "capabilities": [
+                              "design",
+                              "evaluate"
+                            ],
+                            "config": {
+                              "processingMs": {
+                                "default": 0,
+                                "min": 0,
+                                "max": 0
+                              },
+                              "capacity": {
+                                "default": 0,
+                                "min": 0,
+                                "max": 0
+                              },
+                              "memoryMb": {
+                                "default": 0,
+                                "min": 0,
+                                "max": 0
+                              },
+                              "deduplicate": false
+                            },
+                            "behavior": {
+                              "inputs": [
+                                {
+                                  "name": "streamEncounterId",
+                                  "type": "string"
+                                },
+                                {
+                                  "name": "code",
+                                  "type": "string"
+                                },
+                                {
+                                  "name": "history",
+                                  "type": "collection",
+                                  "recordRef": {
+                                    "contractId": "health.reception-observations",
+                                    "version": "0.1.0",
+                                    "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                    "record": "Observation"
+                                  }
+                                },
+                                {
+                                  "name": "latestIndex",
+                                  "type": "integer"
+                                },
+                                {
+                                  "name": "latestMeasuredAtMs",
+                                  "type": "integer"
+                                },
+                                {
+                                  "name": "latestObservationId",
+                                  "type": "string"
+                                },
+                                {
+                                  "name": "observation",
+                                  "type": "record",
+                                  "recordRef": {
+                                    "contractId": "health.reception-observations",
+                                    "version": "0.1.0",
+                                    "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                    "record": "Observation"
+                                  }
+                                }
+                              ],
+                              "outputs": [
+                                {
+                                  "name": "accepted",
+                                  "type": "boolean"
+                                },
+                                {
+                                  "name": "history",
+                                  "type": "collection",
+                                  "recordRef": {
+                                    "contractId": "health.reception-observations",
+                                    "version": "0.1.0",
+                                    "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                    "record": "Observation"
+                                  }
+                                },
+                                {
+                                  "name": "historyLength",
+                                  "type": "integer"
+                                },
+                                {
+                                  "name": "latestIndex",
+                                  "type": "integer"
+                                },
+                                {
+                                  "name": "latestMeasuredAtMs",
+                                  "type": "integer"
+                                },
+                                {
+                                  "name": "latestObservationId",
+                                  "type": "string"
+                                }
+                              ],
+                              "nodes": [
+                                {
+                                  "id": "encounter",
+                                  "op": "record_get",
+                                  "inputs": {
+                                    "value": {
+                                      "input": "observation"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 90,
+                                    "y": 60
+                                  },
+                                  "field": "encounterId"
+                                },
+                                {
+                                  "id": "observationCode",
+                                  "op": "record_get",
+                                  "inputs": {
+                                    "value": {
+                                      "input": "observation"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 320,
+                                    "y": 60
+                                  },
+                                  "field": "code"
+                                },
+                                {
+                                  "id": "measured",
+                                  "op": "record_get",
+                                  "inputs": {
+                                    "value": {
+                                      "input": "observation"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 550,
+                                    "y": 60
+                                  },
+                                  "field": "measuredAtMs"
+                                },
+                                {
+                                  "id": "observationId",
+                                  "op": "record_get",
+                                  "inputs": {
+                                    "value": {
+                                      "input": "observation"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 780,
+                                    "y": 60
+                                  },
+                                  "field": "observationId"
+                                },
+                                {
+                                  "id": "scale",
+                                  "op": "record_get",
+                                  "inputs": {
+                                    "value": {
+                                      "input": "observation"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 90,
+                                    "y": 160
+                                  },
+                                  "field": "scale"
+                                },
+                                {
+                                  "id": "recorded",
+                                  "op": "record_get",
+                                  "inputs": {
+                                    "value": {
+                                      "input": "observation"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 320,
+                                    "y": 160
+                                  },
+                                  "field": "recordedAtMs"
+                                },
+                                {
+                                  "id": "sameEncounter",
+                                  "op": "equal",
+                                  "inputs": {
+                                    "left": {
+                                      "input": "streamEncounterId"
+                                    },
+                                    "right": {
+                                      "node": "encounter",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 550,
+                                    "y": 160
+                                  }
+                                },
+                                {
+                                  "id": "sameCode",
+                                  "op": "equal",
+                                  "inputs": {
+                                    "left": {
+                                      "input": "code"
+                                    },
+                                    "right": {
+                                      "node": "observationCode",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 780,
+                                    "y": 160
+                                  }
+                                },
+                                {
+                                  "id": "sameStream",
+                                  "op": "and",
+                                  "inputs": {
+                                    "left": {
+                                      "node": "sameEncounter",
+                                      "port": "result"
+                                    },
+                                    "right": {
+                                      "node": "sameCode",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 90,
+                                    "y": 260
+                                  }
+                                },
+                                {
+                                  "id": "count",
+                                  "op": "collection_count",
+                                  "inputs": {
+                                    "values": {
+                                      "input": "history"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 320,
+                                    "y": 260
+                                  }
+                                },
+                                {
+                                  "id": "hasRoom",
+                                  "op": "less_than",
+                                  "inputs": {
+                                    "left": {
+                                      "node": "count",
+                                      "port": "result"
+                                    },
+                                    "right": {
+                                      "literal": {
+                                        "type": "integer",
+                                        "integer": 128
+                                      }
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 550,
+                                    "y": 260
+                                  }
+                                },
+                                {
+                                  "id": "positiveScale",
+                                  "op": "less_than",
+                                  "inputs": {
+                                    "left": {
+                                      "literal": {
+                                        "type": "integer",
+                                        "integer": 0
+                                      }
+                                    },
+                                    "right": {
+                                      "node": "scale",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 780,
+                                    "y": 260
+                                  }
+                                },
+                                {
+                                  "id": "validMeasured",
+                                  "op": "less_or_equal",
+                                  "inputs": {
+                                    "left": {
+                                      "literal": {
+                                        "type": "integer",
+                                        "integer": 0
+                                      }
+                                    },
+                                    "right": {
+                                      "node": "measured",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 90,
+                                    "y": 360
+                                  }
+                                },
+                                {
+                                  "id": "validRecorded",
+                                  "op": "less_or_equal",
+                                  "inputs": {
+                                    "left": {
+                                      "literal": {
+                                        "type": "integer",
+                                        "integer": 0
+                                      }
+                                    },
+                                    "right": {
+                                      "node": "recorded",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 320,
+                                    "y": 360
+                                  }
+                                },
+                                {
+                                  "id": "validTimes",
+                                  "op": "and",
+                                  "inputs": {
+                                    "left": {
+                                      "node": "validMeasured",
+                                      "port": "result"
+                                    },
+                                    "right": {
+                                      "node": "validRecorded",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 550,
+                                    "y": 360
+                                  }
+                                },
+                                {
+                                  "id": "validValue",
+                                  "op": "and",
+                                  "inputs": {
+                                    "left": {
+                                      "node": "validTimes",
+                                      "port": "result"
+                                    },
+                                    "right": {
+                                      "node": "positiveScale",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 780,
+                                    "y": 360
+                                  }
+                                },
+                                {
+                                  "id": "streamAndCapacity",
+                                  "op": "and",
+                                  "inputs": {
+                                    "left": {
+                                      "node": "sameStream",
+                                      "port": "result"
+                                    },
+                                    "right": {
+                                      "node": "hasRoom",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 90,
+                                    "y": 460
+                                  }
+                                },
+                                {
+                                  "id": "accepted",
+                                  "op": "and",
+                                  "inputs": {
+                                    "left": {
+                                      "node": "streamAndCapacity",
+                                      "port": "result"
+                                    },
+                                    "right": {
+                                      "node": "validValue",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 320,
+                                    "y": 460
+                                  }
+                                },
+                                {
+                                  "id": "safeAppendSource",
+                                  "op": "select",
+                                  "inputs": {
+                                    "condition": {
+                                      "node": "hasRoom",
+                                      "port": "result"
+                                    },
+                                    "falseValue": {
+                                      "literal": {
+                                        "type": "collection",
+                                        "recordRef": {
+                                          "contractId": "health.reception-observations",
+                                          "version": "0.1.0",
+                                          "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                          "record": "Observation"
+                                        },
+                                        "collection": []
+                                      }
+                                    },
+                                    "trueValue": {
+                                      "input": "history"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 550,
+                                    "y": 460
+                                  }
+                                },
+                                {
+                                  "id": "append",
+                                  "op": "collection_append",
+                                  "inputs": {
+                                    "value": {
+                                      "input": "observation"
+                                    },
+                                    "values": {
+                                      "node": "safeAppendSource",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 780,
+                                    "y": 460
+                                  }
+                                },
+                                {
+                                  "id": "nextHistory",
+                                  "op": "select",
+                                  "inputs": {
+                                    "condition": {
+                                      "node": "accepted",
+                                      "port": "result"
+                                    },
+                                    "falseValue": {
+                                      "input": "history"
+                                    },
+                                    "trueValue": {
+                                      "node": "append",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 90,
+                                    "y": 560
+                                  }
+                                },
+                                {
+                                  "id": "latestByTime",
+                                  "op": "less_or_equal",
+                                  "inputs": {
+                                    "left": {
+                                      "input": "latestMeasuredAtMs"
+                                    },
+                                    "right": {
+                                      "node": "measured",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 320,
+                                    "y": 560
+                                  }
+                                },
+                                {
+                                  "id": "replaceLatest",
+                                  "op": "and",
+                                  "inputs": {
+                                    "left": {
+                                      "node": "accepted",
+                                      "port": "result"
+                                    },
+                                    "right": {
+                                      "node": "latestByTime",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 550,
+                                    "y": 560
+                                  }
+                                },
+                                {
+                                  "id": "nextIndex",
+                                  "op": "select",
+                                  "inputs": {
+                                    "condition": {
+                                      "node": "replaceLatest",
+                                      "port": "result"
+                                    },
+                                    "falseValue": {
+                                      "input": "latestIndex"
+                                    },
+                                    "trueValue": {
+                                      "node": "count",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 780,
+                                    "y": 560
+                                  }
+                                },
+                                {
+                                  "id": "nextTime",
+                                  "op": "select",
+                                  "inputs": {
+                                    "condition": {
+                                      "node": "replaceLatest",
+                                      "port": "result"
+                                    },
+                                    "falseValue": {
+                                      "input": "latestMeasuredAtMs"
+                                    },
+                                    "trueValue": {
+                                      "node": "measured",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 90,
+                                    "y": 660
+                                  }
+                                },
+                                {
+                                  "id": "nextId",
+                                  "op": "select",
+                                  "inputs": {
+                                    "condition": {
+                                      "node": "replaceLatest",
+                                      "port": "result"
+                                    },
+                                    "falseValue": {
+                                      "input": "latestObservationId"
+                                    },
+                                    "trueValue": {
+                                      "node": "observationId",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 320,
+                                    "y": 660
+                                  }
+                                },
+                                {
+                                  "id": "nextCount",
+                                  "op": "collection_count",
+                                  "inputs": {
+                                    "values": {
+                                      "node": "nextHistory",
+                                      "port": "result"
+                                    }
+                                  },
+                                  "position": {
+                                    "x": 550,
+                                    "y": 660
+                                  }
+                                }
+                              ],
+                              "bindings": {
+                                "accepted": {
+                                  "node": "accepted",
+                                  "port": "result"
+                                },
+                                "history": {
+                                  "node": "nextHistory",
+                                  "port": "result"
+                                },
+                                "historyLength": {
+                                  "node": "nextCount",
+                                  "port": "result"
+                                },
+                                "latestIndex": {
+                                  "node": "nextIndex",
+                                  "port": "result"
+                                },
+                                "latestMeasuredAtMs": {
+                                  "node": "nextTime",
+                                  "port": "result"
+                                },
+                                "latestObservationId": {
+                                  "node": "nextId",
+                                  "port": "result"
+                                }
+                              }
+                            },
+                            "tests": [
+                              {
+                                "name": "First observation establishes the latest index",
+                                "inputs": {
+                                  "code": {
+                                    "type": "string",
+                                    "string": "body-temperature"
+                                  },
+                                  "history": {
+                                    "type": "collection",
+                                    "recordRef": {
+                                      "contractId": "health.reception-observations",
+                                      "version": "0.1.0",
+                                      "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                      "record": "Observation"
+                                    },
+                                    "collection": []
+                                  },
+                                  "latestIndex": {
+                                    "type": "integer",
+                                    "integer": -1
+                                  },
+                                  "latestMeasuredAtMs": {
+                                    "type": "integer",
+                                    "integer": -1
+                                  },
+                                  "latestObservationId": {
+                                    "type": "string",
+                                    "string": ""
+                                  },
+                                  "observation": {
+                                    "type": "record",
+                                    "recordRef": {
+                                      "contractId": "health.reception-observations",
+                                      "version": "0.1.0",
+                                      "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                      "record": "Observation"
+                                    },
+                                    "record": {
+                                      "code": {
+                                        "type": "string",
+                                        "string": "body-temperature"
+                                      },
+                                      "encounterId": {
+                                        "type": "string",
+                                        "string": "encounter-100"
+                                      },
+                                      "measuredAtMs": {
+                                        "type": "integer",
+                                        "integer": 1000
+                                      },
+                                      "observationId": {
+                                        "type": "string",
+                                        "string": "observation1"
+                                      },
+                                      "recordedAtMs": {
+                                        "type": "integer",
+                                        "integer": 1100
+                                      },
+                                      "recorder": {
+                                        "type": "string",
+                                        "string": "synthetic-clinician"
+                                      },
+                                      "scale": {
+                                        "type": "integer",
+                                        "integer": 10
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "string": "Cel"
+                                      },
+                                      "valueScaled": {
+                                        "type": "integer",
+                                        "integer": 392
+                                      }
+                                    }
+                                  },
+                                  "streamEncounterId": {
+                                    "type": "string",
+                                    "string": "encounter-100"
+                                  }
+                                },
+                                "expected": {
+                                  "accepted": {
+                                    "type": "boolean",
+                                    "boolean": true
+                                  },
+                                  "history": {
+                                    "type": "collection",
+                                    "recordRef": {
+                                      "contractId": "health.reception-observations",
+                                      "version": "0.1.0",
+                                      "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                      "record": "Observation"
+                                    },
+                                    "collection": [
+                                      {
+                                        "type": "record",
+                                        "recordRef": {
+                                          "contractId": "health.reception-observations",
+                                          "version": "0.1.0",
+                                          "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                          "record": "Observation"
+                                        },
+                                        "record": {
+                                          "code": {
+                                            "type": "string",
+                                            "string": "body-temperature"
+                                          },
+                                          "encounterId": {
+                                            "type": "string",
+                                            "string": "encounter-100"
+                                          },
+                                          "measuredAtMs": {
+                                            "type": "integer",
+                                            "integer": 1000
+                                          },
+                                          "observationId": {
+                                            "type": "string",
+                                            "string": "observation1"
+                                          },
+                                          "recordedAtMs": {
+                                            "type": "integer",
+                                            "integer": 1100
+                                          },
+                                          "recorder": {
+                                            "type": "string",
+                                            "string": "synthetic-clinician"
+                                          },
+                                          "scale": {
+                                            "type": "integer",
+                                            "integer": 10
+                                          },
+                                          "unit": {
+                                            "type": "string",
+                                            "string": "Cel"
+                                          },
+                                          "valueScaled": {
+                                            "type": "integer",
+                                            "integer": 392
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "historyLength": {
+                                    "type": "integer",
+                                    "integer": 1
+                                  },
+                                  "latestIndex": {
+                                    "type": "integer",
+                                    "integer": 0
+                                  },
+                                  "latestMeasuredAtMs": {
+                                    "type": "integer",
+                                    "integer": 1000
+                                  },
+                                  "latestObservationId": {
+                                    "type": "string",
+                                    "string": "observation1"
+                                  }
+                                }
+                              },
+                              {
+                                "name": "A later arrival with older measurement does not replace latest",
+                                "inputs": {
+                                  "code": {
+                                    "type": "string",
+                                    "string": "body-temperature"
+                                  },
+                                  "history": {
+                                    "type": "collection",
+                                    "recordRef": {
+                                      "contractId": "health.reception-observations",
+                                      "version": "0.1.0",
+                                      "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                      "record": "Observation"
+                                    },
+                                    "collection": [
+                                      {
+                                        "type": "record",
+                                        "recordRef": {
+                                          "contractId": "health.reception-observations",
+                                          "version": "0.1.0",
+                                          "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                          "record": "Observation"
+                                        },
+                                        "record": {
+                                          "code": {
+                                            "type": "string",
+                                            "string": "body-temperature"
+                                          },
+                                          "encounterId": {
+                                            "type": "string",
+                                            "string": "encounter-100"
+                                          },
+                                          "measuredAtMs": {
+                                            "type": "integer",
+                                            "integer": 1000
+                                          },
+                                          "observationId": {
+                                            "type": "string",
+                                            "string": "observation1"
+                                          },
+                                          "recordedAtMs": {
+                                            "type": "integer",
+                                            "integer": 1100
+                                          },
+                                          "recorder": {
+                                            "type": "string",
+                                            "string": "synthetic-clinician"
+                                          },
+                                          "scale": {
+                                            "type": "integer",
+                                            "integer": 10
+                                          },
+                                          "unit": {
+                                            "type": "string",
+                                            "string": "Cel"
+                                          },
+                                          "valueScaled": {
+                                            "type": "integer",
+                                            "integer": 392
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "type": "record",
+                                        "recordRef": {
+                                          "contractId": "health.reception-observations",
+                                          "version": "0.1.0",
+                                          "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                          "record": "Observation"
+                                        },
+                                        "record": {
+                                          "code": {
+                                            "type": "string",
+                                            "string": "body-temperature"
+                                          },
+                                          "encounterId": {
+                                            "type": "string",
+                                            "string": "encounter-100"
+                                          },
+                                          "measuredAtMs": {
+                                            "type": "integer",
+                                            "integer": 2000
+                                          },
+                                          "observationId": {
+                                            "type": "string",
+                                            "string": "observation2"
+                                          },
+                                          "recordedAtMs": {
+                                            "type": "integer",
+                                            "integer": 2100
+                                          },
+                                          "recorder": {
+                                            "type": "string",
+                                            "string": "synthetic-clinician"
+                                          },
+                                          "scale": {
+                                            "type": "integer",
+                                            "integer": 10
+                                          },
+                                          "unit": {
+                                            "type": "string",
+                                            "string": "Cel"
+                                          },
+                                          "valueScaled": {
+                                            "type": "integer",
+                                            "integer": 370
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "latestIndex": {
+                                    "type": "integer",
+                                    "integer": 1
+                                  },
+                                  "latestMeasuredAtMs": {
+                                    "type": "integer",
+                                    "integer": 2000
+                                  },
+                                  "latestObservationId": {
+                                    "type": "string",
+                                    "string": "observation2"
+                                  },
+                                  "observation": {
+                                    "type": "record",
+                                    "recordRef": {
+                                      "contractId": "health.reception-observations",
+                                      "version": "0.1.0",
+                                      "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                      "record": "Observation"
+                                    },
+                                    "record": {
+                                      "code": {
+                                        "type": "string",
+                                        "string": "body-temperature"
+                                      },
+                                      "encounterId": {
+                                        "type": "string",
+                                        "string": "encounter-100"
+                                      },
+                                      "measuredAtMs": {
+                                        "type": "integer",
+                                        "integer": 1500
+                                      },
+                                      "observationId": {
+                                        "type": "string",
+                                        "string": "observation3"
+                                      },
+                                      "recordedAtMs": {
+                                        "type": "integer",
+                                        "integer": 3000
+                                      },
+                                      "recorder": {
+                                        "type": "string",
+                                        "string": "synthetic-clinician"
+                                      },
+                                      "scale": {
+                                        "type": "integer",
+                                        "integer": 10
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "string": "Cel"
+                                      },
+                                      "valueScaled": {
+                                        "type": "integer",
+                                        "integer": 385
+                                      }
+                                    }
+                                  },
+                                  "streamEncounterId": {
+                                    "type": "string",
+                                    "string": "encounter-100"
+                                  }
+                                },
+                                "expected": {
+                                  "accepted": {
+                                    "type": "boolean",
+                                    "boolean": true
+                                  },
+                                  "history": {
+                                    "type": "collection",
+                                    "recordRef": {
+                                      "contractId": "health.reception-observations",
+                                      "version": "0.1.0",
+                                      "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                      "record": "Observation"
+                                    },
+                                    "collection": [
+                                      {
+                                        "type": "record",
+                                        "recordRef": {
+                                          "contractId": "health.reception-observations",
+                                          "version": "0.1.0",
+                                          "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                          "record": "Observation"
+                                        },
+                                        "record": {
+                                          "code": {
+                                            "type": "string",
+                                            "string": "body-temperature"
+                                          },
+                                          "encounterId": {
+                                            "type": "string",
+                                            "string": "encounter-100"
+                                          },
+                                          "measuredAtMs": {
+                                            "type": "integer",
+                                            "integer": 1000
+                                          },
+                                          "observationId": {
+                                            "type": "string",
+                                            "string": "observation1"
+                                          },
+                                          "recordedAtMs": {
+                                            "type": "integer",
+                                            "integer": 1100
+                                          },
+                                          "recorder": {
+                                            "type": "string",
+                                            "string": "synthetic-clinician"
+                                          },
+                                          "scale": {
+                                            "type": "integer",
+                                            "integer": 10
+                                          },
+                                          "unit": {
+                                            "type": "string",
+                                            "string": "Cel"
+                                          },
+                                          "valueScaled": {
+                                            "type": "integer",
+                                            "integer": 392
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "type": "record",
+                                        "recordRef": {
+                                          "contractId": "health.reception-observations",
+                                          "version": "0.1.0",
+                                          "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                          "record": "Observation"
+                                        },
+                                        "record": {
+                                          "code": {
+                                            "type": "string",
+                                            "string": "body-temperature"
+                                          },
+                                          "encounterId": {
+                                            "type": "string",
+                                            "string": "encounter-100"
+                                          },
+                                          "measuredAtMs": {
+                                            "type": "integer",
+                                            "integer": 2000
+                                          },
+                                          "observationId": {
+                                            "type": "string",
+                                            "string": "observation2"
+                                          },
+                                          "recordedAtMs": {
+                                            "type": "integer",
+                                            "integer": 2100
+                                          },
+                                          "recorder": {
+                                            "type": "string",
+                                            "string": "synthetic-clinician"
+                                          },
+                                          "scale": {
+                                            "type": "integer",
+                                            "integer": 10
+                                          },
+                                          "unit": {
+                                            "type": "string",
+                                            "string": "Cel"
+                                          },
+                                          "valueScaled": {
+                                            "type": "integer",
+                                            "integer": 370
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "type": "record",
+                                        "recordRef": {
+                                          "contractId": "health.reception-observations",
+                                          "version": "0.1.0",
+                                          "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                                          "record": "Observation"
+                                        },
+                                        "record": {
+                                          "code": {
+                                            "type": "string",
+                                            "string": "body-temperature"
+                                          },
+                                          "encounterId": {
+                                            "type": "string",
+                                            "string": "encounter-100"
+                                          },
+                                          "measuredAtMs": {
+                                            "type": "integer",
+                                            "integer": 1500
+                                          },
+                                          "observationId": {
+                                            "type": "string",
+                                            "string": "observation3"
+                                          },
+                                          "recordedAtMs": {
+                                            "type": "integer",
+                                            "integer": 3000
+                                          },
+                                          "recorder": {
+                                            "type": "string",
+                                            "string": "synthetic-clinician"
+                                          },
+                                          "scale": {
+                                            "type": "integer",
+                                            "integer": 10
+                                          },
+                                          "unit": {
+                                            "type": "string",
+                                            "string": "Cel"
+                                          },
+                                          "valueScaled": {
+                                            "type": "integer",
+                                            "integer": 385
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "historyLength": {
+                                    "type": "integer",
+                                    "integer": 3
+                                  },
+                                  "latestIndex": {
+                                    "type": "integer",
+                                    "integer": 1
+                                  },
+                                  "latestMeasuredAtMs": {
+                                    "type": "integer",
+                                    "integer": 2000
+                                  },
+                                  "latestObservationId": {
+                                    "type": "string",
+                                    "string": "observation2"
+                                  }
+                                }
+                              }
+                            ],
+                            "dataContracts": [
+                              {
+                                "contract": {
+                                  "schemaVersion": 1,
+                                  "id": "health.reception-observations",
+                                  "version": "0.1.0",
+                                  "name": "Reception observations",
+                                  "description": "Synthetic flat observations. valueScaled / scale is the recorded quantity in unit; scale is positive. Times are explicit integer milliseconds. These fields do not prescribe clinical thresholds, convert units or authenticate a recorder.",
+                                  "author": "LCE Studio contributors",
+                                  "license": "MIT",
+                                  "records": [
+                                    {
+                                      "name": "Observation",
+                                      "fields": [
+                                        {
+                                          "name": "observationId",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "name": "encounterId",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "name": "code",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "name": "valueScaled",
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "name": "scale",
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "name": "unit",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "name": "measuredAtMs",
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "name": "recordedAtMs",
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "name": "recorder",
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  ],
+                                  "entities": [
+                                    {
+                                      "name": "Observations",
+                                      "record": "Observation",
+                                      "primaryKey": [
+                                        "observationId"
+                                      ],
+                                      "uniqueKeys": [],
+                                      "position": {
+                                        "x": 100,
+                                        "y": 80
+                                      }
+                                    }
+                                  ],
+                                  "relationships": []
+                                },
+                                "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa"
+                              }
+                            ]
+                          },
+                          "digest": "a0e0f367f9bcae439f9de44c2b422320d084ad3b181541eb937cf3eac19dabc7"
+                        }
+                      ]
+                    },
+                    "bindings": {
+                      "code": {
+                        "state": "code"
+                      },
+                      "history": {
+                        "state": "history"
+                      },
+                      "latestIndex": {
+                        "state": "latestIndex"
+                      },
+                      "latestMeasuredAtMs": {
+                        "state": "latestMeasuredAtMs"
+                      },
+                      "latestObservationId": {
+                        "state": "latestObservationId"
+                      },
+                      "observation": {
+                        "input": "observation"
+                      },
+                      "streamEncounterId": {
+                        "state": "streamEncounterId"
+                      }
+                    },
+                    "acceptedOutput": "accepted",
+                    "writes": {
+                      "history": "history",
+                      "latestIndex": "latestIndex",
+                      "latestMeasuredAtMs": "latestMeasuredAtMs",
+                      "latestObservationId": "latestObservationId"
+                    },
+                    "results": {
+                      "historyLength": "historyLength",
+                      "latestIndex": "latestIndex",
+                      "latestMeasuredAtMs": "latestMeasuredAtMs",
+                      "latestObservationId": "latestObservationId"
+                    },
+                    "effects": []
+                  }
+                ]
+              },
+              "digest": "d49e1dbbdbb1307a84450a2949f87dc2aefac5b2e10ef99c6cbdfc624cc05ef0"
+            },
+            "scenario": {
+              "schemaVersion": 1,
+              "name": "Repeated observations retain history and latest measurement",
+              "instances": [
+                {
+                  "id": "temperature",
+                  "name": "Encounter 100 temperature stream",
+                  "initial": {
+                    "code": {
+                      "type": "string",
+                      "string": "body-temperature"
+                    },
+                    "streamEncounterId": {
+                      "type": "string",
+                      "string": "encounter-100"
+                    }
+                  }
+                }
+              ],
+              "steps": [
+                {
+                  "kind": "command",
+                  "instanceId": "temperature",
+                  "commandId": "observation1",
+                  "command": "append",
+                  "expectedRevision": 0,
+                  "inputs": {
+                    "observation": {
+                      "type": "record",
+                      "recordRef": {
+                        "contractId": "health.reception-observations",
+                        "version": "0.1.0",
+                        "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                        "record": "Observation"
+                      },
+                      "record": {
+                        "code": {
+                          "type": "string",
+                          "string": "body-temperature"
+                        },
+                        "encounterId": {
+                          "type": "string",
+                          "string": "encounter-100"
+                        },
+                        "measuredAtMs": {
+                          "type": "integer",
+                          "integer": 1000
+                        },
+                        "observationId": {
+                          "type": "string",
+                          "string": "observation1"
+                        },
+                        "recordedAtMs": {
+                          "type": "integer",
+                          "integer": 1100
+                        },
+                        "recorder": {
+                          "type": "string",
+                          "string": "synthetic-clinician"
+                        },
+                        "scale": {
+                          "type": "integer",
+                          "integer": 10
+                        },
+                        "unit": {
+                          "type": "string",
+                          "string": "Cel"
+                        },
+                        "valueScaled": {
+                          "type": "integer",
+                          "integer": 392
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "command",
+                  "instanceId": "temperature",
+                  "commandId": "observation2",
+                  "command": "append",
+                  "expectedRevision": 1,
+                  "inputs": {
+                    "observation": {
+                      "type": "record",
+                      "recordRef": {
+                        "contractId": "health.reception-observations",
+                        "version": "0.1.0",
+                        "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                        "record": "Observation"
+                      },
+                      "record": {
+                        "code": {
+                          "type": "string",
+                          "string": "body-temperature"
+                        },
+                        "encounterId": {
+                          "type": "string",
+                          "string": "encounter-100"
+                        },
+                        "measuredAtMs": {
+                          "type": "integer",
+                          "integer": 2000
+                        },
+                        "observationId": {
+                          "type": "string",
+                          "string": "observation2"
+                        },
+                        "recordedAtMs": {
+                          "type": "integer",
+                          "integer": 2100
+                        },
+                        "recorder": {
+                          "type": "string",
+                          "string": "synthetic-clinician"
+                        },
+                        "scale": {
+                          "type": "integer",
+                          "integer": 10
+                        },
+                        "unit": {
+                          "type": "string",
+                          "string": "Cel"
+                        },
+                        "valueScaled": {
+                          "type": "integer",
+                          "integer": 370
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "command",
+                  "instanceId": "temperature",
+                  "commandId": "observation3",
+                  "command": "append",
+                  "expectedRevision": 2,
+                  "inputs": {
+                    "observation": {
+                      "type": "record",
+                      "recordRef": {
+                        "contractId": "health.reception-observations",
+                        "version": "0.1.0",
+                        "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                        "record": "Observation"
+                      },
+                      "record": {
+                        "code": {
+                          "type": "string",
+                          "string": "body-temperature"
+                        },
+                        "encounterId": {
+                          "type": "string",
+                          "string": "encounter-100"
+                        },
+                        "measuredAtMs": {
+                          "type": "integer",
+                          "integer": 1500
+                        },
+                        "observationId": {
+                          "type": "string",
+                          "string": "observation3"
+                        },
+                        "recordedAtMs": {
+                          "type": "integer",
+                          "integer": 3000
+                        },
+                        "recorder": {
+                          "type": "string",
+                          "string": "synthetic-clinician"
+                        },
+                        "scale": {
+                          "type": "integer",
+                          "integer": 10
+                        },
+                        "unit": {
+                          "type": "string",
+                          "string": "Cel"
+                        },
+                        "valueScaled": {
+                          "type": "integer",
+                          "integer": 385
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "command",
+                  "instanceId": "temperature",
+                  "commandId": "observation3",
+                  "command": "append",
+                  "expectedRevision": 2,
+                  "inputs": {
+                    "observation": {
+                      "type": "record",
+                      "recordRef": {
+                        "contractId": "health.reception-observations",
+                        "version": "0.1.0",
+                        "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                        "record": "Observation"
+                      },
+                      "record": {
+                        "code": {
+                          "type": "string",
+                          "string": "body-temperature"
+                        },
+                        "encounterId": {
+                          "type": "string",
+                          "string": "encounter-100"
+                        },
+                        "measuredAtMs": {
+                          "type": "integer",
+                          "integer": 1500
+                        },
+                        "observationId": {
+                          "type": "string",
+                          "string": "observation3"
+                        },
+                        "recordedAtMs": {
+                          "type": "integer",
+                          "integer": 3000
+                        },
+                        "recorder": {
+                          "type": "string",
+                          "string": "synthetic-clinician"
+                        },
+                        "scale": {
+                          "type": "integer",
+                          "integer": 10
+                        },
+                        "unit": {
+                          "type": "string",
+                          "string": "Cel"
+                        },
+                        "valueScaled": {
+                          "type": "integer",
+                          "integer": 385
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "restart",
+                  "instanceId": "temperature",
+                  "inputs": null
+                }
+              ],
+              "expected": [
+                {
+                  "instanceId": "temperature",
+                  "state": {
+                    "code": {
+                      "type": "string",
+                      "string": "body-temperature"
+                    },
+                    "history": {
+                      "type": "collection",
+                      "recordRef": {
+                        "contractId": "health.reception-observations",
+                        "version": "0.1.0",
+                        "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                        "record": "Observation"
+                      },
+                      "collection": [
+                        {
+                          "type": "record",
+                          "recordRef": {
+                            "contractId": "health.reception-observations",
+                            "version": "0.1.0",
+                            "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                            "record": "Observation"
+                          },
+                          "record": {
+                            "code": {
+                              "type": "string",
+                              "string": "body-temperature"
+                            },
+                            "encounterId": {
+                              "type": "string",
+                              "string": "encounter-100"
+                            },
+                            "measuredAtMs": {
+                              "type": "integer",
+                              "integer": 1000
+                            },
+                            "observationId": {
+                              "type": "string",
+                              "string": "observation1"
+                            },
+                            "recordedAtMs": {
+                              "type": "integer",
+                              "integer": 1100
+                            },
+                            "recorder": {
+                              "type": "string",
+                              "string": "synthetic-clinician"
+                            },
+                            "scale": {
+                              "type": "integer",
+                              "integer": 10
+                            },
+                            "unit": {
+                              "type": "string",
+                              "string": "Cel"
+                            },
+                            "valueScaled": {
+                              "type": "integer",
+                              "integer": 392
+                            }
+                          }
+                        },
+                        {
+                          "type": "record",
+                          "recordRef": {
+                            "contractId": "health.reception-observations",
+                            "version": "0.1.0",
+                            "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                            "record": "Observation"
+                          },
+                          "record": {
+                            "code": {
+                              "type": "string",
+                              "string": "body-temperature"
+                            },
+                            "encounterId": {
+                              "type": "string",
+                              "string": "encounter-100"
+                            },
+                            "measuredAtMs": {
+                              "type": "integer",
+                              "integer": 2000
+                            },
+                            "observationId": {
+                              "type": "string",
+                              "string": "observation2"
+                            },
+                            "recordedAtMs": {
+                              "type": "integer",
+                              "integer": 2100
+                            },
+                            "recorder": {
+                              "type": "string",
+                              "string": "synthetic-clinician"
+                            },
+                            "scale": {
+                              "type": "integer",
+                              "integer": 10
+                            },
+                            "unit": {
+                              "type": "string",
+                              "string": "Cel"
+                            },
+                            "valueScaled": {
+                              "type": "integer",
+                              "integer": 370
+                            }
+                          }
+                        },
+                        {
+                          "type": "record",
+                          "recordRef": {
+                            "contractId": "health.reception-observations",
+                            "version": "0.1.0",
+                            "digest": "54ff5569119df1016dd8db66d2f714dffa562d6b3a3e34885949d67ef6ff27fa",
+                            "record": "Observation"
+                          },
+                          "record": {
+                            "code": {
+                              "type": "string",
+                              "string": "body-temperature"
+                            },
+                            "encounterId": {
+                              "type": "string",
+                              "string": "encounter-100"
+                            },
+                            "measuredAtMs": {
+                              "type": "integer",
+                              "integer": 1500
+                            },
+                            "observationId": {
+                              "type": "string",
+                              "string": "observation3"
+                            },
+                            "recordedAtMs": {
+                              "type": "integer",
+                              "integer": 3000
+                            },
+                            "recorder": {
+                              "type": "string",
+                              "string": "synthetic-clinician"
+                            },
+                            "scale": {
+                              "type": "integer",
+                              "integer": 10
+                            },
+                            "unit": {
+                              "type": "string",
+                              "string": "Cel"
+                            },
+                            "valueScaled": {
+                              "type": "integer",
+                              "integer": 385
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "latestIndex": {
+                      "type": "integer",
+                      "integer": 1
+                    },
+                    "latestMeasuredAtMs": {
+                      "type": "integer",
+                      "integer": 2000
+                    },
+                    "latestObservationId": {
+                      "type": "string",
+                      "string": "observation2"
+                    },
+                    "streamEncounterId": {
+                      "type": "string",
+                      "string": "encounter-100"
+                    }
+                  },
+                  "revision": 3,
+                  "receipts": 3,
+                  "effects": 0
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "children": [],
+      "connections": []
+    }
+  ]
+}
