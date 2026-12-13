@@ -32,6 +32,7 @@ import StateBindingEditor from "./StateBindingEditor.vue";
 import StateDiagram from "./StateDiagram.vue";
 import CanvasInspector from "./CanvasInspector.vue";
 import TypedValueEditor from "./TypedValueEditor.vue";
+import { setEvaluationProfile } from "../executionProfiles";
 const props = defineProps<{
   machine: StateMachine;
   contracts: DataContractLock[];
@@ -45,7 +46,7 @@ const emit = defineEmits<{
   "import-handler": [index: number];
   "embed-data": [key: string];
 }>();
-const settings = ref<'slots'|'effects'|'commands'|null>(null);
+const settings = ref<'slots'|'effects'|'commands'|'limits'|null>(null);
 const selectedSlot = ref<number|null>(null), selectedEffect = ref<number|null>(null);
 const editorRoot = ref<HTMLElement | null>(null);
 function focusIssue(issue: ValidationIssue) {
@@ -157,6 +158,7 @@ function booleanOutputs() {
       <button class="button secondary" @click="settings='slots'; selectedSlot=null">Owned state</button>
       <button class="button secondary" @click="settings='effects'; selectedEffect=null">Effects</button>
       <button class="button secondary" @click="settings='commands'">Commands</button>
+      <button class="button secondary" @click="settings='limits'">Execution limits</button>
     </div>
     <StateDiagram
       :machine="machine"
@@ -164,7 +166,16 @@ function booleanOutputs() {
       @select="selected = $event; settings='commands'"
       @slot="selectedSlot=$event; settings='slots'" @effect="selectedEffect=$event; settings='effects'"
     >
-      <CanvasInspector v-if="settings" :title="settings === 'commands' ? 'Command settings' : settings === 'slots' ? 'Owned state settings' : 'Effect settings'" @close="settings=null">
+      <CanvasInspector v-if="settings" :title="settings === 'commands' ? 'Command settings' : settings === 'slots' ? 'Owned state settings' : settings === 'limits' ? 'Execution limits' : 'Effect settings'" @close="settings=null">
+    <section v-show="settings === 'limits'" class="state-panel">
+      <fieldset :disabled="disabled">
+        <label class="field">Execution profile<select :value="machine.evaluationProfile || ''" aria-label="State execution profile"
+          @change="setEvaluationProfile(machine, ($event.target as HTMLSelectElement).value)">
+          <option value="">Standard</option><option value="collections">Collection processing</option>
+        </select></label>
+        <p class="state-help">Collection processing admits larger bounded decisions and scenarios. Each handler keeps its own calculation profile, and the scenario still checks total work and evidence size.</p>
+      </fieldset>
+    </section>
     <section v-show="settings === 'slots'" class="state-panel">
       <div class="state-panel-heading">
         <h3>Owned state</h3>

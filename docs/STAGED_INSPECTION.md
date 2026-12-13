@@ -85,4 +85,4 @@ automated inspection pack does not imply that it runs these unified-system check
 
 The pack is a collection of independent experiments for one inspection story. The workflow engine does not drive the message engine or timed infrastructure engine. A simulated edge outage does not automatically interrupt an interactive workflow session. These integrations are not claimed.
 
-No production clinical adapters, authentication/authorization enforcement, public marketplace, real deployment, multihop network routing, battery/solar model or automatic migration is introduced. Synthetic patient/actor IDs are test values. Exact access-policy comparisons are decisions, not an identity or authentication service.
+The inspection models add no production clinical adapters, clinical identity/authentication service, public marketplace, real deployment, multihop network routing, battery/solar model or automatic migration is introduced. Synthetic patient/actor IDs are test values. Exact access-policy comparisons are decisions, not an identity or authentication service.

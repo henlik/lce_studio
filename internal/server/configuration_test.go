@@ -9,7 +9,7 @@ import (
 )
 
 func TestConfigurationProjectAPI(t *testing.T) {
-	s := New(nil, "")
+	s := testServer(t)
 	w := req(t, s, "POST", "/api/configuration/migrate", map[string]any{"source": sourceexamples.StockReservation})
 	var p configuration.Project
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &p) != nil {

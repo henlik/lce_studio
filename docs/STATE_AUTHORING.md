@@ -68,6 +68,11 @@ The engine retains deterministic per-step state snapshots and successful pure de
 
 Install a valid machine to keep an immutable version, or export its complete lock and scenario. Each command's decision bundle and all required data locks travel with the machine. Machine installation does not modify the component or data catalogs. Changing installed content requires a new version.
 
+State Evidence also provides a configurable **Execution timeline** with activity,
+idle, release/deadline and flag markers. It reads saved before/after values and
+pure-handler events; drawing and exporting the chart do not execute a command or
+change the model. See [timeline mappings and bounded calculations](CALCULATION_ANALYSIS_AND_TIMELINES.md).
+
 ## Offline checks
 
 ```sh

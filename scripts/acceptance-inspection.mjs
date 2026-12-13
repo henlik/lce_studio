@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { authenticatedFetch as fetch } from './auth-client.mjs';
 import assert from 'node:assert/strict';
 const base = (process.env.STUDIO_URL || 'http://127.0.0.1:8080').replace(/\/$/,'');
 async function request(path, body) {

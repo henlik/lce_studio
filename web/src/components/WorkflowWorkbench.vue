@@ -5,7 +5,8 @@ const contextEvents=defineEmits<{aspectOpened:[context:AspectContext]}>();
 import { watch as watchInspection } from "vue";
 const inspectionProps = defineProps<{ inspectionRequest?: {nonce: number; body: Record<string, any>} }>();
 import StudioRibbon from "./StudioRibbon.vue";
-import { useWorkspaceDraft } from "../composables/useWorkspaceDraft";
+import { focusComponentSource, useComponentTask } from "../composables/useComponentTask";
+import { useAspectDraft as useWorkspaceDraft } from "../composables/useAspectDraft";
 import { useActionFeedback } from "../composables/useNotifications";
 import DraftStatus from "./DraftStatus.vue";
 import { computed, onMounted, onUnmounted, ref } from "vue";
@@ -703,6 +704,12 @@ const autosave = useWorkspaceDraft("workflows", {
   savedLiveStamp,
   savedLiveInputs,
 });
+const { embedded, task: componentTask, views: taskViews } = useComponentTask(tab, { implement: [{ id: 'definition', label: 'Workflow model' }], verify: [{ id: 'scenario', label: 'Scenario' }, { id: 'interactive', label: 'Interactive tasks' }, { id: 'evidence', label: 'Evidence' }, { id: 'history', label: 'History' }] }, autosave.ready, focusIssue, openOwnedSource);
+function openOwnedSource() {
+  if (pendingJSON.value) showJSON.value = true;
+  else openJSON(componentTask.value === 'implement' ? 'workflow' : 'scenario');
+  focusComponentSource(document.querySelector('.workflow-workbench'));
+}
 useActionFeedback("Workflows", busy, notice, error);
 function beforeUnload(e: BeforeUnloadEvent) {
   if (maintenanceReloading) return;
@@ -733,7 +740,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
     class="workflow-workbench"
     :inert="autosave.status.value === 'loading'"
   >
-    <StudioRibbon workspace="workflows" :title="workflow.name + ' · v' + workflow.version" :active="tab" :structure='["definition"]' :behavior='["scenario"]' :execution='["interactive", "evidence", "history"]' @select="tab = $event as typeof tab">
+    <StudioRibbon :embedded="embedded" :views="taskViews" workspace="workflows" :title="workflow.name + ' · v' + workflow.version" :active="tab" :structure='["definition"]' :behavior='["scenario"]' :execution='["interactive", "evidence", "history"]' @select="tab = $event as typeof tab">
       <template #status><small>{{ pendingJSON ? "Unapplied JSON edits" : installedStamp === definitionStamp ? "Installed exact version" : "Local draft" }}</small><DraftStatus :draft="autosave" /></template>
       <template #file><div class="wf-actions"><button class="button secondary" :disabled="!!busy" @click="newDraft">
         New workflow</button
@@ -759,7 +766,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
     </div>
     <div class="wf-library">
       <label class="field"
-        >Reference experiment<select
+        >Reference experiment<select data-readonly-action
           v-model="exampleChoice"
           aria-label="Workflow example"
           :disabled="!!busy"
@@ -768,14 +775,14 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
             {{ e.scenario.name }}
           </option>
         </select></label
-      ><button
+      ><button data-readonly-action
         class="button secondary"
         :disabled="!!busy || !examples.length"
         @click="openExample"
       >
         Open workflow example</button
       ><label class="field"
-        >Installed workflows<select
+        >Installed workflows<select data-readonly-action
           v-model="catalogChoice"
           aria-label="Installed workflow"
           :disabled="!!busy"
@@ -789,7 +796,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
             {{ p.workflow.name }} @ {{ p.workflow.version }}
           </option>
         </select></label
-      ><button
+      ><button data-readonly-action
         class="button secondary"
         :disabled="!!busy || !catalogChoice"
         @click="openPackage"
@@ -831,8 +838,9 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
     </nav>
       <template #commands><div class="wf-actions">
         <button class="button secondary" :disabled="!!busy" @click="validate">Validate</button>
-        <button class="button primary" :disabled="!!busy" @click="run">Run scenario</button>
+        <button v-if="!embedded || componentTask === 'verify'" class="button primary" :disabled="!!busy" @click="run">Run scenario</button>
       </div></template>
+      <template #advanced><button v-if="embedded" data-readonly-action class="button quiet" :disabled="!!busy" @click="openOwnedSource">Advanced JSON</button></template>
     </StudioRibbon>
     <input
       ref="file"
@@ -938,7 +946,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
         explicit action.
       </p>
       <div class="wf-history">
-        <button
+        <button data-readonly-action
           v-for="r in history"
           :key="r.id"
           :disabled="!!busy"
@@ -957,15 +965,15 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
         No saved workflow experiments yet.
       </p>
     </section>
-    <div class="wf-json">
+    <div v-if="!embedded || showJSON" class="wf-json">
       <div class="wf-actions">
-        <button
+        <button v-if="!embedded"
           class="button quiet"
           :disabled="!!busy"
           @click="openJSON('workflow')"
         >
           Workflow definition JSON</button
-        ><button
+        ><button v-if="!embedded"
           class="button quiet"
           :disabled="!!busy"
           @click="openJSON('scenario')"

@@ -64,7 +64,7 @@ func Replay(ctx context.Context, p Package) (Report, error) {
 	if p.Report == nil {
 		return Report{}, fmt.Errorf("package contains no test evidence to reproduce")
 	}
-	r, e := Run(ctx, p.Project)
+	r, e := runScoped(ctx, p.Project, nil, p.Report)
 	if e != nil {
 		return r, e
 	}

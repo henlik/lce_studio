@@ -97,6 +97,12 @@ func verifyExecution(ctx context.Context, saved SystemExecution, executionID str
 		r.Message = "Pinned plan cannot be replayed: " + err.Error()
 		return r, nil
 	}
+	// Preparation derives today's scheduler metadata from the same immutable
+	// artifacts. Historical unified snapshots retain their original engine label
+	// and renderer; changing that label would invalidate the recorded plan hash.
+	if len(plan.Workflows) > 0 && saved.Plan.EngineVersion == systemrun.LegacyUnifiedVersion {
+		plan.EngineVersion = systemrun.LegacyUnifiedVersion
+	}
 	engine, mode := plan.EngineVersion, "pure-dataflow"
 	if plan.EngineVersion == systemrun.Version || plan.EngineVersion == systemrun.MultiCommandVersion {
 		mode = "stateful-dataflow"

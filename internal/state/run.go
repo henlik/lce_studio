@@ -28,23 +28,26 @@ type ownedInstance struct {
 type work struct{ operations, invocations int }
 
 type engine struct {
-	ctx          context.Context
-	machine      model.StateMachine
-	contracts    []model.DataContractLock
-	commands     map[string]model.StateCommand
-	work         map[string]work
-	instances    map[string]*ownedInstance
-	order        []string
-	result       Result
-	reserved     work
-	receiptCount int
-	effectCount  int
-	stepBytes    int
-	shared       *Budget
-	session      bool
-	admit        func(Projection) error
-	last         StepResult
-	beforeWork   work
+	ctx           context.Context
+	machine       model.StateMachine
+	contracts     []model.DataContractLock
+	commands      map[string]model.StateCommand
+	work          map[string]work
+	instances     map[string]*ownedInstance
+	order         []string
+	result        Result
+	reserved      work
+	receiptCount  int
+	effectCount   int
+	stepBytes     int
+	shared        *Budget
+	session       bool
+	admit         func(Projection) error
+	last          StepResult
+	beforeWork    work
+	limits        EvaluationLimits
+	receiptLookup ReceiptLookup
+	compiled      map[string]*behavior.Compiled
 }
 
 func emptyValues() map[string]model.TypedValue { return map[string]model.TypedValue{} }
@@ -75,12 +78,12 @@ func Run(ctx context.Context, lock model.StateMachineLock, scenario model.StateS
 	if len(issues) != 0 {
 		return Result{}, fmt.Errorf("invalid data union at %s: %s", issues[0].Path, issues[0].Message)
 	}
-	e := engine{ctx: ctx, machine: lock.Machine, contracts: contracts,
+	e := engine{ctx: ctx, machine: lock.Machine, contracts: contracts, limits: LimitsForProfile(lock.Machine.EvaluationProfile),
 		commands: map[string]model.StateCommand{}, work: map[string]work{}, instances: map[string]*ownedInstance{}, order: []string{},
-		result: Result{EngineVersion: Version, MachineHash: lock.Digest, ScenarioHash: hashBytes(encoded),
+		result: Result{EngineVersion: versionForProfile(lock.Machine.EvaluationProfile), MachineHash: lock.Digest, ScenarioHash: hashBytes(encoded),
 			Instances: []InstanceResult{}, Steps: []StepResult{}, Expectations: []ExpectationResult{}, Verified: len(scenario.Expected) != 0, Passed: len(scenario.Expected) != 0}}
 	for _, command := range lock.Machine.Commands {
-		e.commands[command.Name], e.work[command.Name] = command, expandedWork(command.Decision)
+		e.commands[command.Name], e.work[command.Name] = command, expandedWorkForLimits(command.Decision, e.limits)
 	}
 	for _, instance := range scenario.Instances {
 		if err := ctx.Err(); err != nil {
@@ -191,6 +194,23 @@ func (e *engine) step(index int, step model.StateStep) error {
 		}
 		return e.retain(result, nil, nil, nil)
 	}
+	// Streaming callers retain earlier receipts in their immutable journal. The
+	// archived receipt is checked before the current revision, exactly like a
+	// receipt retained by the ordinary finite-session interpreter.
+	if e.receiptLookup != nil {
+		receipt, found, err := e.receiptLookup(e.ctx, step.InstanceID, step.CommandID)
+		if err != nil {
+			return fmt.Errorf("read archived receipt: %w", err)
+		}
+		if found {
+			if receipt.RequestHash != requestHash {
+				result.Status, result.Message = "id_conflict", "Command ID already identifies a different request."
+			} else {
+				result.Status, result.Receipt = "replayed", &receipt
+			}
+			return e.retain(result, nil, nil, nil)
+		}
+	}
 	if *step.ExpectedRevision != current.revision {
 		result.Status, result.Message = "revision_conflict", fmt.Sprintf("Expected revision %d, current revision is %d.", *step.ExpectedRevision, current.revision)
 		return e.retain(result, nil, nil, nil)
@@ -215,18 +235,27 @@ func (e *engine) step(index int, step model.StateStep) error {
 	}
 	planned := e.work[command.Name]
 	reserved := &e.reserved
+	limits := e.limits
 	if e.shared != nil {
 		reserved = &e.shared.reserved
+		shared := e.shared.effectiveLimits()
+		limits.Operations = min(limits.Operations, shared.Operations)
+		limits.Invocations = min(limits.Invocations, shared.Invocations)
 	}
-	if reserved.operations+planned.operations > MaxOperations || reserved.invocations+planned.invocations > MaxInvocations {
-		return fmt.Errorf("%w: global decision work exceeds %d operations or %d invocations", ErrLimit, MaxOperations, MaxInvocations)
+	if planned.operations > limits.Operations-reserved.operations || planned.invocations > limits.Invocations-reserved.invocations {
+		return fmt.Errorf("%w: global decision work exceeds %d operations or %d invocations", ErrLimit, limits.Operations, limits.Invocations)
 	}
 	reserved.operations += planned.operations
 	reserved.invocations += planned.invocations
 	if err := e.ctx.Err(); err != nil {
 		return err
 	}
-	decision, err := behavior.Evaluate(e.ctx, command.Decision, cloneValues(inputs))
+	var decision behavior.Result
+	if compiled := e.compiled[command.Name]; compiled != nil {
+		decision, err = compiled.Evaluate(e.ctx, cloneValues(inputs))
+	} else {
+		decision, err = behavior.Evaluate(e.ctx, command.Decision, cloneValues(inputs))
+	}
 	if contextErr := e.ctx.Err(); contextErr != nil {
 		return contextErr
 	}
@@ -433,10 +462,14 @@ func hashBytes(encoded []byte) string {
 	return hex.EncodeToString(digest[:])
 }
 
-// A valid pure graph executes every node eagerly. Its exact expanded work is
-// known before evaluation. Reserve that maximum even on an ordinary failure;
+// A valid pure graph executes every node eagerly. Bounded iteration reserves its
+// declared maximum even if it completes early. Reserve work on ordinary failure;
 // public counters report only work from completed decision Results.
 func expandedWork(bundle model.ComponentBundle) work {
+	return expandedWorkForLimits(bundle, LimitsForProfile(""))
+}
+
+func expandedWorkForLimits(bundle model.ComponentBundle, limits EvaluationLimits) work {
 	packages := make(map[model.ComponentRef]model.ComponentPackage, len(bundle.Packages))
 	for _, lock := range bundle.Packages {
 		packages[model.ComponentRef{PackageID: lock.Package.ID, Version: lock.Package.Version, Digest: lock.Digest}] = lock.Package
@@ -453,8 +486,18 @@ func expandedWork(bundle model.ComponentBundle) work {
 				result.operations++
 			} else {
 				child := visit(*node.Component)
-				result.operations += child.operations
-				result.invocations += child.invocations
+				repeats := 1
+				if node.Iteration != nil {
+					repeats = node.Iteration.MaxIterations
+				}
+				if repeats < 1 || child.operations > limits.Operations/repeats || child.invocations > limits.Invocations/repeats {
+					return work{operations: limits.Operations + 1, invocations: limits.Invocations + 1}
+				}
+				result.operations += repeats * child.operations
+				result.invocations += repeats * child.invocations
+				if result.operations > limits.Operations || result.invocations > limits.Invocations {
+					return work{operations: limits.Operations + 1, invocations: limits.Invocations + 1}
+				}
 			}
 		}
 		cache[ref] = result

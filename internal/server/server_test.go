@@ -2,6 +2,8 @@ package server
 
 import (
 	"bytes"
+	"context"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -9,12 +11,16 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"software-studio/internal/model"
 	"software-studio/internal/store"
 	"software-studio/internal/testutil"
 )
+
+var testSessions sync.Map // *Server -> store.AuthSession; never a runtime bypass.
 
 func testServer(t *testing.T) *Server {
 	t.Helper()
@@ -22,8 +28,32 @@ func testServer(t *testing.T) *Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { db.Close() })
-	return New(db, "")
+	s := New(db, "")
+	t.Cleanup(func() { testSessions.Delete(s); db.Close() })
+	const password = "authenticated API fixture password"
+	if _, err := db.BootstrapAdmin(context.Background(), store.AuthUserCreate{Username: "test-admin", DisplayName: "Test administrator", Password: password}); err != nil {
+		t.Fatal(err)
+	}
+	session, err := db.Authenticate(context.Background(), "test-admin", password, "test-fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	testSessions.Store(s, session)
+	return s
+}
+
+func attachTestAuth(handler http.Handler, r *http.Request) {
+	s, ok := handler.(*Server)
+	if !ok {
+		return
+	}
+	value, ok := testSessions.Load(s)
+	if !ok {
+		return
+	}
+	session := value.(store.AuthSession)
+	r.AddCookie(&http.Cookie{Name: sessionCookie, Value: session.Token})
+	r.Header.Set("X-CSRF-Token", session.CSRFToken)
 }
 
 func TestHealthRequiresDatabase(t *testing.T) {
@@ -36,6 +66,72 @@ func TestHealthRequiresDatabase(t *testing.T) {
 	}
 	if w := req(t, s, "GET", "/api/health", nil); w.Code != http.StatusServiceUnavailable {
 		t.Fatalf("unavailable database: %d %s", w.Code, w.Body.String())
+	}
+}
+
+func TestHealthDoesNotWaitForMaintenanceLease(t *testing.T) {
+	databaseURL := testutil.DatabaseURL(t)
+	db, err := store.Open(databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	// pgx's SQL driver is registered by the store's stdlib import. This is a
+	// distinct connection holding exactly the lease used by backup/reset/restore.
+	maintenance, err := sql.Open("pgx", databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer maintenance.Close()
+	lockCtx, cancelLock := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelLock()
+	tx, err := maintenance.BeginTx(lockCtx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if _, err = tx.ExecContext(lockCtx, `SELECT pg_advisory_xact_lock(hashtextextended(current_database() || '.' || current_schema() || '.studio-maintenance',0))`); err != nil {
+		t.Fatal(err)
+	}
+	s := New(db, "")
+	probeCtx, cancelProbe := context.WithTimeout(context.Background(), 1500*time.Millisecond)
+	defer cancelProbe()
+	r := httptest.NewRequest("GET", "/api/health", nil).WithContext(probeCtx)
+	w := httptest.NewRecorder()
+	finished := make(chan struct{})
+	started := time.Now()
+	go func() { s.ServeHTTP(w, r); close(finished) }()
+	select {
+	case <-finished:
+		if w.Code != 200 {
+			t.Fatalf("health while maintenance lease is held: %d %s", w.Code, w.Body.String())
+		}
+		if elapsed := time.Since(started); elapsed >= 2*time.Second {
+			t.Fatalf("health exceeded its two-second budget: %s", elapsed)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("health waited for the maintenance lease instead of checking PostgreSQL directly")
+	}
+}
+
+func TestOversizedBodyErrorsReportTheActualEndpointLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		limit   int64
+		message string
+	}{
+		{"normal API", MaxBodyBytes, "Request body exceeds 2 MiB."},
+		{"configuration package", 32 << 20, "Request body exceeds 32 MiB."},
+		{"studio backup", store.MaxStudioBackupBytes + (1 << 20), "Request body exceeds 129 MiB."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			decodeError(w, &http.MaxBytesError{Limit: tc.limit})
+			var response errorResponse
+			if w.Code != http.StatusRequestEntityTooLarge || json.Unmarshal(w.Body.Bytes(), &response) != nil || response.Error != tc.message {
+				t.Fatalf("size error: %d %s", w.Code, w.Body.String())
+			}
+		})
 	}
 }
 
@@ -54,6 +150,7 @@ func req(t *testing.T, s http.Handler, method, path string, body any) *httptest.
 		r.Header.Set("Content-Type", "application/json")
 	}
 	w := httptest.NewRecorder()
+	attachTestAuth(s, r)
 	s.ServeHTTP(w, r)
 	return w
 }
@@ -162,6 +259,7 @@ func TestAPIErrorBoundaries(t *testing.T) {
 			r := httptest.NewRequest("POST", "/api/projects", strings.NewReader(tc.body))
 			r.Header.Set("Content-Type", tc.contentType)
 			w := httptest.NewRecorder()
+			attachTestAuth(s, r)
 			s.ServeHTTP(w, r)
 			if w.Code != tc.want {
 				t.Fatalf("got %d: %s", w.Code, w.Body.String())
@@ -193,6 +291,7 @@ func TestCrossOriginWrites(t *testing.T) {
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set("Origin", origin)
 		w := httptest.NewRecorder()
+		attachTestAuth(s, r)
 		s.ServeHTTP(w, r)
 		if w.Code != 403 {
 			t.Fatalf("origin %s accepted: %d", origin, w.Code)
@@ -202,6 +301,7 @@ func TestCrossOriginWrites(t *testing.T) {
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Origin", "http://example.com")
 	w := httptest.NewRecorder()
+	attachTestAuth(s, r)
 	s.ServeHTTP(w, r)
 	if w.Code != 200 {
 		t.Fatalf("same-origin request rejected: %d %s", w.Code, w.Body.String())
@@ -209,6 +309,7 @@ func TestCrossOriginWrites(t *testing.T) {
 	r = httptest.NewRequest("DELETE", "http://example.com/api/projects/"+p.ID, nil)
 	r.Header.Set("Sec-Fetch-Site", "cross-site")
 	w = httptest.NewRecorder()
+	attachTestAuth(s, r)
 	s.ServeHTTP(w, r)
 	if w.Code != 403 {
 		t.Fatalf("cross-site deletion accepted: %d", w.Code)
@@ -243,6 +344,7 @@ func TestDecodeReadFailure(t *testing.T) {
 	r := httptest.NewRequest("POST", "/api/projects", io.NopCloser(strings.NewReader("")))
 	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
+	attachTestAuth(s, r)
 	s.ServeHTTP(w, r)
 	if w.Code != 400 {
 		t.Fatalf("empty body: %d", w.Code)

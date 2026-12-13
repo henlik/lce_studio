@@ -1,0 +1,33 @@
+{
+  "supplied_task_files": 60,
+  "requests": 4320,
+  "reference_comparisons_passed": 4320,
+  "mismatches": [],
+  "exit_code_counts": {
+    "0": 3228,
+    "2": 378,
+    "3": 327,
+    "4": 387
+  },
+  "by_algorithm": {
+    "RM": {
+      "0": 941,
+      "2": 189,
+      "3": 166,
+      "4": 144
+    },
+    "DM": {
+      "0": 1049,
+      "2": 189,
+      "3": 161,
+      "4": 41
+    },
+    "EDF": {
+      "0": 1238,
+      "4": 202
+    }
+  },
+  "simulated_requests": 924,
+  "max_simulated_time": 1211,
+  "scope_note": "Unsupported code 2 is a deliberate course-scope result, not a scheduling failure. Codes 3 and 4 both prove infeasibility."
+}

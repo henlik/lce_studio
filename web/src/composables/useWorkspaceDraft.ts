@@ -1,9 +1,14 @@
 import { ref, watch, onBeforeUnmount, type Ref } from "vue";
 
-import { commitDraft, readDraft, readDraftState, draftBackups, pauseDrafts, resumeDrafts, drainDraftWrites, draftsPaused, maintenanceReloading, type DraftRecord } from "../draftStorage";
+import { commitDraft, readDraft, readDraftState, draftBackups, namespaceDraftKey, pauseDrafts, resumeDrafts, drainDraftWrites, draftsPaused, maintenanceReloading, type DraftRecord } from "../draftStorage";
 export { commitDraft, readDraft, draftBackups } from "../draftStorage";
 export type { DraftRecord } from "../draftStorage";
-const workspaces = new Set<{key: string; ready: Promise<void>; snapshot: () => string; flush: () => Promise<void>}>();
+const workspaces = new Set<{key: string; ready: Promise<void>; snapshot: () => string; flush: () => Promise<void>; saved: () => boolean}>();
+export async function flushWorkspaceDrafts() {
+  await Promise.all([...workspaces].map(w => w.flush()));
+  await drainDraftWrites();
+  if ([...workspaces].some(w => !w.saved())) throw new Error('Some workspace edits are not saved. Export or recover them before signing out.');
+}
 export async function captureWorkspaceDrafts() {
   pauseDrafts();
   const waited = new Set<unknown>();
@@ -23,6 +28,7 @@ export function useWorkspaceDraft(
   key: string,
   fields: Record<string, Ref<any>>,
 ) {
+  key = namespaceDraftKey(key);
   const status = ref<"loading" | "saved" | "saving" | "error" | "conflict">(
     "loading",
   );
@@ -94,7 +100,7 @@ export function useWorkspaceDraft(
       message.value = `Draft recovery failed: ${String(e)}. Your saved draft has not been replaced.`;
     }
   })();
-  const workspace = {key, ready, snapshot, flush};
+  const workspace = {key, ready, snapshot, flush, saved: () => status.value === 'saved' && snapshot() === persisted};
   workspaces.add(workspace);
   async function flush() {
     await ready;
@@ -138,6 +144,10 @@ export function useWorkspaceDraft(
     { deep: true, flush: "post" },
   );
   async function loadSaved() {
+    await ready;
+    if (disposed || status.value === "loading" || status.value === "saving") return;
+    status.value = "loading";
+    message.value = "Loading saved draft…";
     try {
       const record = await readDraft(key);
       if (record) restore(record);
@@ -150,6 +160,10 @@ export function useWorkspaceDraft(
     }
   }
   async function keepMine() {
+    await ready;
+    if (disposed || status.value === "loading" || status.value === "saving") return;
+    status.value = "loading";
+    message.value = "Preparing draft recovery…";
     try {
       const record = await readDraft(key);
       revision = record?.revision || 0;
@@ -164,9 +178,17 @@ export function useWorkspaceDraft(
   }
   async function restoreBackup(backupKey: string) {
     if (!backupKey) return;
+    await ready;
+    if (disposed || status.value === "loading" || status.value === "saving") return;
+    status.value = "loading";
+    message.value = "Restoring recovery snapshot…";
     try {
       const record = await readDraft(backupKey);
-      if (!record) return;
+      if (!record) {
+        status.value = "saved";
+        message.value = "Recovery snapshot is no longer available";
+        return;
+      }
       const currentRevision = revision;
       restore(record);
       revision = currentRevision;

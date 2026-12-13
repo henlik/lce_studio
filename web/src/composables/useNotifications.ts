@@ -1,8 +1,9 @@
-import { reactive, watch, type Ref } from "vue";
+import { onBeforeUnmount, reactive, watch, type Ref } from "vue";
 export const notifications = reactive<
   { id: number; text: string; kind: "success" | "error" | "info" }[]
 >([]);
 export const pendingActions = reactive(new Map<string, string>());
+const actionOwners = new Map<symbol,{scope:string;value:string}>();
 let sequence = 0;
 export function toast(
   text: string,
@@ -24,10 +25,18 @@ export function useActionFeedback(
   notice: Ref<string>,
   error: Ref<string>,
 ) {
-  watch(busy, (value) => {
-    if (value) pendingActions.set(scope, value);
+  const owner=Symbol(scope);
+  function refreshScope() {
+    const current=[...actionOwners.values()].filter(action=>action.scope===scope).at(-1);
+    if(current)pendingActions.set(scope,current.value);
     else pendingActions.delete(scope);
+  }
+  watch(busy, (value) => {
+    if (value) {actionOwners.delete(owner);actionOwners.set(owner,{scope,value});}
+    else actionOwners.delete(owner);
+    refreshScope();
   });
+  onBeforeUnmount(()=>{actionOwners.delete(owner);refreshScope();});
   watch(notice, (value) => {
     if (value) toast(value);
   });

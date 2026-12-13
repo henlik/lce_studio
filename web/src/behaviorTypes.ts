@@ -3,13 +3,14 @@ import {
   resolveRecord,
   type DataTypeRef,
   type DataContractLock,
-} from "./dataTypes";
+} from "./dataTypes.ts";
 import type {
   ComponentPackage,
   ComponentRef,
   InstalledComponent,
   PackageLock,
 } from "./types";
+import type { EvaluationProfile } from "./executionProfiles";
 
 export type ScalarType = "boolean" | "integer" | "string";
 export type ValueType = ScalarType | "record" | "collection";
@@ -46,6 +47,7 @@ export interface BehaviorNode {
   position: { x: number; y: number };
   recordRef?: DataTypeRef;
   field?: string;
+  iteration?: { mode?: "until" | "fold"; maxIterations: number; trace?: "summary" };
 }
 export interface Behavior {
   inputs: BehaviorPort[];
@@ -59,6 +61,7 @@ export interface BehaviorCase {
   expected: Record<string, TypedValue>;
 }
 export interface CompositePackage {
+  evaluationProfile?: EvaluationProfile;
   designLevel?: "component" | "system";
   schemaVersion: 2 | 3;
   id: string;
@@ -97,13 +100,14 @@ export interface PrimitiveSpec {
 export interface BehaviorEvent {
   sequence: number;
   path: string;
-  kind: "component_enter" | "primitive" | "component_exit";
+  kind: "component_enter" | "primitive" | "component_exit" | "iteration";
   op?: string;
   component?: ComponentRef;
   inputs?: Record<string, TypedValue>;
   outputs?: Record<string, TypedValue>;
 }
 export interface EvaluationResult {
+  traceMode?: "calls";
   engineVersion: string;
   bundleHash: string;
   root: ComponentRef;
@@ -227,6 +231,54 @@ export function nestedPackage(
         ?.package
     : undefined;
 }
+export type IterationMode = "until" | "fold";
+export const maxComponentIterations = 64;
+
+/** A step's declared boundary determines which bounded execution modes apply. */
+export function iterationModes(step?: CompositePackage): IterationMode[] {
+  if (!step) return [];
+  const value = step.behavior.inputs.find((p) => p.name === "value");
+  const result = step.behavior.outputs.find((p) => p.name === "value");
+  if (!value || !result || typeKey(value) !== typeKey(result)) return [];
+  const outputs = step.behavior.outputs;
+  const modes: IterationMode[] = [];
+  if (outputs.length === 2 && outputs.some((p) => p.name === "done" && p.type === "boolean" && !p.recordRef))
+    modes.push("until");
+  const item = step.behavior.inputs.find((p) => p.name === "item");
+  if (outputs.length === 1 && item?.type === "record" && item.recordRef &&
+      !step.behavior.inputs.some((p) => p.name === "values")) modes.push("fold");
+  return modes;
+}
+
+/** Preserve value wires when changing a call into a bounded calculation. */
+export function configureNodeIteration(
+  behavior: Behavior,
+  node: BehaviorNode,
+  dependencies: CompositeLock[],
+  mode: "once" | IterationMode,
+  limit = 16,
+) {
+  const step = nestedPackage(node, dependencies);
+  if (!step) throw new Error("Choose an embedded calculation step first.");
+  if (mode !== "once" && !iterationModes(step).includes(mode))
+    throw new Error("The step's inputs and outputs do not support this execution mode.");
+  if (mode !== "once" && (!Number.isInteger(limit) || limit < 1 || limit > maxComponentIterations))
+    throw new Error(`Maximum iterations must be a whole number from 1 to ${maxComponentIterations}.`);
+  const wasRepeated = !!node.iteration;
+  const trace = node.iteration?.trace;
+  if (mode === "once") delete node.iteration;
+  else node.iteration = { mode, maxIterations: limit, ...(trace ? { trace } : {}) };
+  const allowed = new Set(nodeInputs(node, dependencies, []).map((p) => p.name));
+  node.inputs = Object.fromEntries(Object.entries(node.inputs).filter(([name]) => allowed.has(name)));
+  if (wasRepeated === !!node.iteration) return;
+  const renames: Record<string, string> = node.iteration
+    ? { value: "result", done: "completed" }
+    : { result: "value", ...(step.behavior.outputs.some((p) => p.name === "done") ? { completed: "done" } : {}) };
+  for (const bindings of [behavior.bindings, ...behavior.nodes.map((n) => n.inputs)])
+    for (const binding of Object.values(bindings))
+      if (binding.node === node.id && binding.port && renames[binding.port])
+        binding.port = renames[binding.port];
+}
 export function nodeInputs(
   node: BehaviorNode,
   dependencies: CompositeLock[],
@@ -237,8 +289,18 @@ export function nodeInputs(
   | BehaviorPort
   | { name: string; type: ValueType | "T"; recordRef?: DataTypeRef }
 )[] {
-  if (node.component)
-    return nestedPackage(node, dependencies)?.behavior.inputs || [];
+  if (node.component) {
+    const ports = nestedPackage(node, dependencies)?.behavior.inputs || [];
+    if (node.iteration?.mode === "fold") {
+      const item = ports.find((p) => p.name === "item");
+      return [
+        ...ports.filter((p) => p.name === "value"),
+        { name: "values", type: "collection", recordRef: item?.recordRef },
+        ...ports.filter((p) => p.name !== "value" && p.name !== "item"),
+      ];
+    }
+    return ports;
+  }
   if (node.op === "record_make")
     return resolveRecord(node.recordRef, contracts)?.fields || [];
   if (node.op === "record_get") return [{ name: "value", type: "record" }];
@@ -288,9 +350,19 @@ export function nodeOutputs(
   let outputs: ValueShape[] = [];
   let names: string[] = ["result"];
   if (node.component) {
-    const ports = nestedPackage(node, dependencies)?.behavior.outputs || [];
-    outputs = ports;
-    names = ports.map((p) => p.name);
+    const step = nestedPackage(node, dependencies);
+    if (node.iteration) {
+      outputs = [
+        step?.behavior.inputs.find((p) => p.name === "value") || { type: "T" },
+        { type: "boolean" },
+        { type: "integer" },
+      ];
+      names = ["result", "completed", "iterations"];
+    } else {
+      const ports = step?.behavior.outputs || [];
+      outputs = ports;
+      names = ports.map((p) => p.name);
+    }
   } else if (node.op === "record_make")
     outputs = [{ type: "record", recordRef: node.recordRef }];
   else if (node.op === "record_get") {

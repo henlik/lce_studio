@@ -31,20 +31,21 @@ type ComponentConfig struct {
 // ComponentPackage is a declarative profile of an existing bounded kernel.
 // Its field order and integer types define the typed JSON digest encoding.
 type ComponentPackage struct {
-	SchemaVersion int                `json:"schemaVersion"`
-	ID            string             `json:"id"`
-	Version       string             `json:"version"`
-	Name          string             `json:"name"`
-	Description   string             `json:"description"`
-	Author        string             `json:"author"`
-	License       string             `json:"license"`
-	Kernel        string             `json:"kernel"`
-	Capabilities  []string           `json:"capabilities"`
-	Config        ComponentConfig    `json:"config"`
-	Behavior      *Behavior          `json:"behavior,omitempty"`
-	Tests         []BehaviorCase     `json:"tests,omitempty"`
-	DataContracts []DataContractLock `json:"dataContracts,omitempty"`
-	DesignLevel   string             `json:"designLevel,omitempty"`
+	SchemaVersion     int                `json:"schemaVersion"`
+	ID                string             `json:"id"`
+	Version           string             `json:"version"`
+	Name              string             `json:"name"`
+	Description       string             `json:"description"`
+	Author            string             `json:"author"`
+	License           string             `json:"license"`
+	Kernel            string             `json:"kernel"`
+	Capabilities      []string           `json:"capabilities"`
+	Config            ComponentConfig    `json:"config"`
+	Behavior          *Behavior          `json:"behavior,omitempty"`
+	Tests             []BehaviorCase     `json:"tests,omitempty"`
+	DataContracts     []DataContractLock `json:"dataContracts,omitempty"`
+	DesignLevel       string             `json:"designLevel,omitempty"`
+	EvaluationProfile string             `json:"evaluationProfile,omitempty"`
 }
 
 type PackageLock struct {
@@ -75,6 +76,9 @@ func ValidateComponentPackage(p ComponentPackage) []ValidationIssue {
 	}
 	if p.SchemaVersion != 1 && p.SchemaVersion != 2 && p.SchemaVersion != 3 {
 		add("schemaVersion", "Supported component package schema versions are 1 (profiles), 2 (scalar composites), and 3 (structured composites).")
+	}
+	if p.EvaluationProfile != "" && (p.SchemaVersion != 3 || p.EvaluationProfile != "collections") {
+		add("evaluationProfile", "Only schema 3 composites may opt into the collections evaluation profile.")
 	}
 	if !safeID.MatchString(p.ID) || !strings.Contains(p.ID, ".") {
 		add("id", "Use a namespaced safe identifier containing a dot, such as example.queued-worker.")

@@ -95,7 +95,7 @@ const trace = computed(
           </li>
         </ul>
       </div>
-      <button
+      <button data-readonly-action
         class="button secondary"
         :disabled="disabled"
         @click="emit('load-snapshot')"
@@ -230,7 +230,7 @@ const trace = computed(
       <ExecutionStepper :steps="record.result.steps" :selected="selected" @select="selected = $event" />
       <div class="delivery-trace-layout">
         <div class="delivery-step-list">
-          <button
+          <button data-readonly-action
             v-for="item in record.result.steps"
             :key="item.index"
             :class="{ selected: item.index === step?.index }"
@@ -312,7 +312,7 @@ const trace = computed(
                 {{ step.state.decision.operations }} operations
               </summary>
               <label class="field"
-                >Decision event<select
+                >Decision event<select data-readonly-action
                   v-model.number="traceIndex"
                   aria-label="Message decision trace event"
                 >

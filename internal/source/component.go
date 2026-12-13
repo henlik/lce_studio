@@ -246,13 +246,13 @@ type commandBuilder struct {
 }
 
 func (b *commandBuilder) node(op string, args map[string]expression) expression {
-	types := map[string]string{}
+	types := map[string]model.BehaviorValueType{}
 	inputs := map[string]model.BehaviorBinding{}
 	for k, v := range args {
-		types[k] = v.typ
+		types[k] = model.BehaviorValueType{Type: v.typ}
 		inputs[k] = v.binding
 	}
-	typ, err := model.PrimitiveOutputType(op, types)
+	typ, err := model.StructuredPrimitiveOutputType(model.BehaviorNode{Op: op}, types, nil)
 	if err != nil {
 		b.p.fail(err.Error())
 	}
@@ -261,7 +261,7 @@ func (b *commandBuilder) node(op string, args map[string]expression) expression 
 	}
 	id := fmt.Sprintf("n%d", len(b.behavior.Nodes)+1)
 	b.behavior.Nodes = append(b.behavior.Nodes, model.BehaviorNode{ID: id, Op: op, Inputs: inputs, Position: model.Position{X: float64(len(b.behavior.Nodes)%4) * 260, Y: float64(len(b.behavior.Nodes)/4) * 120}})
-	return expression{model.BehaviorBinding{Node: id, Port: "result"}, typ}
+	return expression{model.BehaviorBinding{Node: id, Port: "result"}, typ.Type}
 }
 func (b *commandBuilder) output(name string, value expression) string {
 	b.behavior.Outputs = append(b.behavior.Outputs, model.BehaviorPort{Name: name, Type: value.typ})
@@ -470,6 +470,15 @@ func (b *commandBuilder) expr(min int) expression {
 		left = b.node("select", map[string]expression{"condition": condition, "trueValue": yes, "falseValue": no})
 	default:
 		key := p.name()
+		if (strings.EqualFold(key, "multiply") || strings.EqualFold(key, "divide") || strings.EqualFold(key, "ceil_divide")) && p.peek().kind == "(" {
+			p.index++
+			first := b.expr(0)
+			p.expect(",")
+			second := b.expr(0)
+			p.expect(")")
+			left = b.node(strings.ToLower(key), map[string]expression{"left": first, "right": second})
+			break
+		}
 		if key == "state" || key == "next" {
 			p.expect(".")
 			key += "." + p.name()

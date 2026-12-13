@@ -39,7 +39,7 @@ func TestStructuredBridgePreservesLegacyDigests(t *testing.T) {
 			}
 		}
 	}
-	if len(PrimitiveSpecs()) != 11 || len(StructuredPrimitiveSpecs()) != 16 {
+	if len(PrimitiveSpecs()) != 11 || len(StructuredPrimitiveSpecs()) != 19 {
 		t.Fatal("primitive discovery compatibility changed")
 	}
 }

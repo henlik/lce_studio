@@ -91,6 +91,7 @@ func ValidateComponentBundle(bundle ComponentBundle) []ValidationIssue {
 	if len(issues) != 0 {
 		return issues
 	}
+	limits := BehaviorEvaluationLimits(bundle.Packages[indices[referenceIdentity(bundle.Root)]].Package.EvaluationProfile)
 	// Count call occurrences, not distinct package identities; repeated reuse can
 	// otherwise cause exponential work even in a small acyclic dependency graph.
 	seen, stack := make(map[compositionIdentity]bool), make(map[compositionIdentity]bool)
@@ -106,21 +107,27 @@ func ValidateComponentBundle(bundle ComponentBundle) []ValidationIssue {
 			return false
 		}
 		invocations++
-		if invocations > 256 {
-			add(path, "Expanded evaluation must not exceed 256 component invocations.")
+		if invocations > limits.Invocations {
+			add(path, fmt.Sprintf("Expanded evaluation must not exceed %d component invocations.", limits.Invocations))
 			return false
 		}
 		seen[key], stack[key] = true, true
 		defer delete(stack, key)
 		for _, node := range orders[key] {
 			if node.Component != nil {
-				if !visit(referenceIdentity(*node.Component), path+"/"+node.ID, depth+1) {
-					return false
+				repeats := 1
+				if node.Iteration != nil {
+					repeats = node.Iteration.MaxIterations
+				}
+				for iteration := 0; iteration < repeats; iteration++ {
+					if !visit(referenceIdentity(*node.Component), path+"/"+node.ID, depth+1) {
+						return false
+					}
 				}
 			} else {
 				operations++
-				if operations > 256 {
-					add(path+"/"+node.ID, "Expanded evaluation must not exceed 256 primitive executions.")
+				if operations > limits.Operations {
+					add(path+"/"+node.ID, fmt.Sprintf("Expanded evaluation must not exceed %d primitive executions.", limits.Operations))
 					return false
 				}
 			}
@@ -223,8 +230,10 @@ func validateCompositionTypes(p ComponentPackage, path string, order []BehaviorN
 			continue
 		}
 		callee := locks[indices[referenceIdentity(*node.Component)]].Package.Behavior
+		callInputs, callOutputs, iterationIssues := IterationInterface(node, *callee)
+		issues = append(issues, prefixBehaviorIssues(at, iterationIssues)...)
 		if p.SchemaVersion == 2 {
-			for _, ports := range [][]BehaviorPort{callee.Inputs, callee.Outputs} {
+			for _, ports := range [][]BehaviorPort{callInputs, callOutputs} {
 				for _, port := range ports {
 					if !scalarType(port.Type) || port.RecordRef != nil {
 						add(at+".component", "Schema 2 call nodes require a scalar component interface.")
@@ -233,7 +242,7 @@ func validateCompositionTypes(p ComponentPackage, path string, order []BehaviorN
 			}
 		}
 		expected := make(map[string]BehaviorValueType)
-		for _, port := range callee.Inputs {
+		for _, port := range callInputs {
 			expected[port.Name] = PortBehaviorType(port)
 		}
 		for _, name := range sortedBehaviorKeys(expected) {
@@ -250,7 +259,7 @@ func validateCompositionTypes(p ComponentPackage, path string, order []BehaviorN
 			}
 		}
 		outputs := make(map[string]BehaviorValueType)
-		for _, port := range callee.Outputs {
+		for _, port := range callOutputs {
 			outputs[port.Name] = PortBehaviorType(port)
 		}
 		nodeOutputs[node.ID] = outputs

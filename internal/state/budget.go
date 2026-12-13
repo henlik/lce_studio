@@ -30,7 +30,8 @@ func instanceSize(instance *ownedInstance) (int, error) {
 
 func stepSize(step StepResult) (int, error) {
 	// Account for independently encoded bounded pieces before copying any
-	// repeated values into retained evidence. Decision JSON is already <=1MiB.
+	// repeated values into retained evidence. Decision JSON has already passed its
+	// explicit pure profile's byte ceiling; no earlier decision is re-encoded.
 	header := step
 	header.Before, header.After = emptyValues(), emptyValues()
 	header.Receipt, header.Decision = nil, nil
@@ -89,8 +90,8 @@ func (e *engine) checkResultBudget(replaceID string, candidate *ownedInstance, e
 		total += n
 	}
 	total += commas(len(e.result.Expectations))
-	if total > MaxResultBytes {
-		return fmt.Errorf("%w: serialized result exceeds %d bytes", ErrLimit, MaxResultBytes)
+	if total > e.limits.ResultBytes {
+		return fmt.Errorf("%w: serialized result exceeds %d bytes", ErrLimit, e.limits.ResultBytes)
 	}
 	return nil
 }

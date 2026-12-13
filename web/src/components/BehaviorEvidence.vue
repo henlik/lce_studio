@@ -11,6 +11,7 @@ import {
   type BehaviorTestResult,
   type EvaluationRecord,
 } from "../behaviorTypes";
+import RecordCollectionTable from "./RecordCollectionTable.vue";
 const props = defineProps<{
   record: EvaluationRecord | null;
   stale: boolean;
@@ -55,15 +56,17 @@ const selectedEvent = computed(() =>
         {{ record.result.bundleHash.slice(0, 12) }}</code
       >
     </div>
+    <p v-if="record.result.traceMode === 'calls'" class="evidence-caption">Collection-profile evidence retains component calls and iteration summaries. Individual primitive events are omitted; the operation count includes all executed work.</p>
     <div class="behavior-output-grid">
       <div
         v-for="(value, name) in record.result.outputs"
         :key="name"
         class="behavior-output"
+        :class="{ 'collection-output': value.type === 'collection' }"
       >
         <span
           >{{ name }} <small>{{ value.type }}</small></span
-        ><strong>{{ valueText(value) }}</strong>
+        ><RecordCollectionTable v-if="value.type === 'collection'" :value="value" :label="String(name)"/><strong v-else>{{ valueText(value) }}</strong>
       </div>
       <div class="evaluation-counts">
         <span
@@ -80,7 +83,7 @@ const selectedEvent = computed(() =>
       This pure evaluator reports no simulated latency or hardware cost.
     </p>
     <div class="evidence-actions">
-      <button
+      <button data-readonly-action
         class="button secondary"
         :disabled="busy"
         @click="emit('load-snapshot')"
@@ -124,7 +127,7 @@ const selectedEvent = computed(() =>
             >
               <td>{{ event.sequence }}</td>
               <td>
-                <button
+                <button data-readonly-action
                   :aria-label="`Inspect trace event ${event.sequence} ${event.path}`"
                   @click="selectedSequence = event.sequence"
                 >
@@ -307,6 +310,12 @@ const selectedEvent = computed(() =>
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+}
+.behavior-output.collection-output {
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .behavior-output {
   border: 1px solid #d7e8df;

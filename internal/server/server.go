@@ -1,4 +1,4 @@
-// Package server exposes the local Software Studio API and production frontend.
+// Package server exposes the local LCE Studio API and production frontend.
 package server
 
 import (
@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"software-studio/internal/model"
@@ -28,9 +29,16 @@ import (
 const MaxBodyBytes = 2 << 20
 
 type Server struct {
-	store  *store.Store
-	webDir string
-	runs   chan struct{}
+	store               *store.Store
+	webDir              string
+	runs                chan struct{}
+	setupToken          string
+	secureCookies       bool
+	authSlots           chan struct{}
+	experimentsOnce     sync.Once
+	experiments         *experimentService
+	experimentLifecycle sync.Mutex
+	experimentClosed    bool
 }
 
 type errorResponse struct {
@@ -39,7 +47,7 @@ type errorResponse struct {
 }
 
 func New(db *store.Store, webDir string) *Server {
-	return &Server{store: db, webDir: webDir, runs: make(chan struct{}, 2)}
+	return NewWithAuth(db, webDir, AuthOptions{})
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -52,12 +60,35 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		if !sameOrigin(r) {
+		if !s.allowedOrigin(r) {
 			fail(w, http.StatusForbidden, "Cross-origin writes are not allowed.", nil)
 			return
 		}
 	}
 	path := r.URL.Path
+	// Health must not wait for a maintenance lease before its ping deadline.
+	if path == "/api/health" {
+		if !method(w, r, http.MethodGet) {
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if s.store == nil || s.store.Ping(ctx) != nil {
+			fail(w, http.StatusServiceUnavailable, "Database unavailable.", nil)
+			return
+		}
+		respond(w, 200, map[string]string{"status": "ok", "version": "0.8.1"})
+		return
+	}
+	if strings.HasPrefix(path, "/api/auth/") {
+		s.authAPI(w, r)
+		return
+	}
+	var authorized bool
+	r, authorized = s.authorize(w, r)
+	if !authorized {
+		return
+	}
 	if strings.HasPrefix(path, "/api/studio/") {
 		s.studioMaintenance(w, r)
 		return
@@ -78,21 +109,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Studio-Epoch", epoch)
 	}
 	switch {
+	case strings.HasPrefix(path, "/api/experiments/"):
+		s.experimentsAPI(w, r)
+	case path == "/api/component-designs/collection-scheduling-example":
+		s.collectionSchedulingWorkspace(w, r)
+	case path == "/api/component-designs" || strings.HasPrefix(path, "/api/component-designs/"):
+		s.componentDesignsAPI(w, r)
 	case strings.HasPrefix(path, "/api/configuration/"):
 		s.configurationAPI(w, r)
 	case path == "/api/systems" || strings.HasPrefix(path, "/api/systems/"):
 		s.systemsAPI(w, r)
-	case path == "/api/health":
-		if !method(w, r, http.MethodGet) {
-			return
-		}
-		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cancel()
-		if err := s.store.Ping(ctx); err != nil {
-			fail(w, http.StatusServiceUnavailable, "Database unavailable.", nil)
-			return
-		}
-		respond(w, 200, map[string]string{"status": "ok", "version": "0.8.1"})
 	case path == "/api/example":
 		if !method(w, r, http.MethodGet) {
 			return
@@ -164,6 +190,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.deliveryRun(w, r, strings.TrimPrefix(path, "/api/delivery/runs/"))
 	case path == "/api/state/examples":
 		s.stateExamples(w, r)
+	case path == "/api/state/collection-examples":
+		s.collectionSchedulingStates(w, r)
 	case path == "/api/state/prepare":
 		s.statePrepare(w, r)
 	case path == "/api/state/validate-lock":
@@ -204,6 +232,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.structuredPrimitives(w, r)
 	case path == "/api/components/structured-examples":
 		s.structuredExamples(w, r)
+	case path == "/api/components/analysis-examples":
+		s.analysisExamples(w, r)
+	case path == "/api/components/collection-scheduling-examples":
+		s.collectionSchedulingComponents(w, r)
 	case path == "/api/components/primitives":
 		s.componentPrimitives(w, r)
 	case path == "/api/components/composite-examples":
@@ -455,7 +487,7 @@ func decode(w http.ResponseWriter, r *http.Request, dest any) bool {
 func decodeError(w http.ResponseWriter, err error) {
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
-		fail(w, 413, "Request body exceeds 2 MiB.", nil)
+		fail(w, 413, fmt.Sprintf("Request body exceeds %d MiB.", tooLarge.Limit/(1<<20)), nil)
 		return
 	}
 	fail(w, 400, "Invalid JSON: "+err.Error(), nil)

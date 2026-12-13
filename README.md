@@ -1,22 +1,95 @@
-# LCE Studio
+# SDL STUDIO
 
 A local software engineering workspace built with **Vue 3, TypeScript, Vue Flow, Go, and PostgreSQL**. Define requirements, assemble processing workflows, place them on computing resources, simulate their behaviour, and inspect test verdicts and event traces together.
 
+The studio requires local accounts with **Admin**, **Engineer**, and **Viewer** roles. On first startup, create the administrator using the setup token in the server log (`docker compose logs studio`). Admins manage accounts and recovery, Engineers author and run experiments, and Viewers inspect saved work. See [authentication and authorization](docs/AUTHENTICATION.md) for setup, permissions, sessions and operator recovery.
+
 Navigation is organized into **Engineering plane**, **Runtime plane**, and **Shared foundations**. Component data/state/messages/workflows sit under **Engineering → Components**; system architecture, application flow, deployment planning and experiments sit under **Engineering → Design**. Open **Product blueprint** to inspect current scope, remaining work, dependencies and milestone gates. Planned runtime entries open their specification, not operational controls. See the [complete implementation blueprint](docs/PRODUCT_BLUEPRINT.md).
+
+**Interface & behavior** opens one component document organized around the
+current responsibility and three tasks. A new workspace opens **Home → Your
+work**, with a searchable component list and actions to start or open work.
+Use **Home** from any component to return to that list, **Continue working**
+to resume it, or the visible **New component** button to start another component:
+
+| Task | Purpose |
+| --- | --- |
+| Design | Draw the process plan or connect typed values between owned parts |
+| Implement | Choose calculations, data, state, messages or an executable task workflow for the selected responsibility |
+| Verify | Check design obligations, review a process path and run supported component or model experiments |
+
+Start with **Plan responsibilities** or **Build reusable part**. The new-component
+dialog records its name, purpose and starting task. **Component properties**
+opens its public contract. One canvas or editor is shown for the current task;
+returning to a component restores its view, selection and viewport.
+
+Declare a boundary and child placeholders top-down, or build a reusable
+definition bottom-up and reference it from several instances. The entire
+document is recovered in this browser and travels together in a JSON export
+from **Document**. Draft validity is separate from publication
+and execution readiness. Supported pure hierarchies use the existing recursive
+engine; shared hierarchy publishing and combined hierarchical state/message/
+workflow execution remain subsequent work. Configuration-language round trips
+will follow this graphical foundation. See [design hierarchy](docs/DESIGN_HIERARCHY.md).
+
+The **Design → Process flow** canvas supports direct authoring: place steps from its
+palette, drag connector handles to route them, and select a step or arrow to
+configure it inside the canvas. Placing a responsibility creates its owned
+placeholder immediately. Its panel offers **Calculate**, **Remember state**,
+**Coordinate tasks**, **Route messages**, **Define data** or **Decompose**.
+**Reuse component** can add another instance of a reusable definition or another
+call to an existing owned responsibility. Layout is saved without changing
+model behavior or test evidence. **Verify → Process walkthrough** reviews
+explicit path choices; executable workflows are authored separately in Implement.
 
 The **System design** workspace adds a shared design/reference model, four executable contract checks, and a reception-intake conformance experiment against real Go/PostgreSQL code. Load the example explicitly, validate it, and compare model and implementation evidence across seven scenarios. See the [step-by-step conformance guide](docs/SYSTEM_CONFORMANCE.md). This first adapter supports the reference topology; it does not generate arbitrary applications or replace the existing engines.
 
 Version **0.8.1** adds a searchable left-side component palette, a right-side binding inspector, visual node/pin/feedback conventions, validation navigation, action notifications and automatic browser draft recovery with protection against conflicting edits from multiple tabs. See [visual authoring and recovery](docs/STUDIO_UX.md) for the workflow and its limits. Portable bundles and publishing to the local catalog are available; a public community marketplace is still planned.
 
-The studio also provides **Structure / Behavior / Execution** perspectives, nested workflow stage focus, token-following replay, and a **Regional care ecosystem inspection lab**. Open the lab to run reference exercises across all implemented engines and track manual UX checks. See the [step-by-step inspection guide](docs/STAGED_INSPECTION.md). Stages organize the workflow view. Shared workflow/state/message execution is available through the M1 acceptance example; executable child-workflow calls remain future work.
+Calculations also support exact integer multiplication, division and ceiling
+division, bounded **Repeat until done** and **Fold collection** nodes, and
+portable two-task RM/DM and EDF analytical examples. **State Evidence → Execution
+timeline** draws a configurable Gantt chart from recorded activity, with idle,
+release, deadline and flag markers and standalone SVG export. See
+[arithmetic, bounded calculations and timelines](docs/CALCULATION_ANALYSIS_AND_TIMELINES.md)
+for authoring, supported analytical assumptions and evidence mappings.
+
+The [collection-based RM/DM models](docs/COLLECTION_SCHEDULING.md) accept 1–16
+tasks without adding ports or graph nodes. Shared scenario data selects RM or
+DM; portable examples include initialization, simulation, per-task response-time
+analysis and Gantt mappings. Explicit collection-processing profiles admit
+larger bounded work while preserving standard limits and existing model hashes.
+
+For the full scheduling assignment, including the supplied 60 task sets, follow
+the [engineering-plane walkthrough](docs/SCHEDULING_PROJECT_ENGINEERING_WALKTHROUGH.md).
+To build the models yourself, use the [hands-on learning guide](docs/SCHEDULING_PROJECT_BUILD_IT_YOURSELF.md)
+and its [complete component wiring catalogue](docs/SCHEDULING_PROJECT_COMPONENT_BLUEPRINTS.md),
+with assumptions and theorem references tied to the supplied course PDF.
+Open **Engineering → Simulation → Project experiments** to import datasets once,
+edit the pinned plan and its component models, and run RM/DM/EDF with FF/NF/BF/WF
+partitioning. Saved suites support independent expectations, batch controls,
+checkpointed execution, paged evidence and Gantt export. The included reference
+expectations cover 4,320 requests; these experiments run inside the platform.
+
+The standalone inspection workbenches also provide **Structure / Behavior / Execution** perspectives, nested workflow stage focus, token-following replay, and a **Regional care ecosystem inspection lab**. Open the lab to run reference exercises across all implemented engines and track manual UX checks. See the [step-by-step inspection guide](docs/STAGED_INSPECTION.md). Stages organize the workflow view. Shared workflow/state/message execution is available through the M1 acceptance example; executable child-workflow calls remain future work.
 
 Executable task workflows connect human/adapter tasks, exact pure decisions and owned-state commands; follow automatic branches, interrupt an active task, and retain complete experiment evidence. The **Workflows** workspace includes hospital reception and a service-desk reuse example. See [the reception replication guide](docs/HOSPITAL_RECEPTION_REPLICATION.md).
 
 Navigation and side panels remain collapsible, diagrams can expand, and new projects/definitions start empty with examples loaded only on request. The design-context guide distinguishes primitives, components, applications and systems from their data/state/deployment views. See [DESIGN_HIERARCHY.md](docs/DESIGN_HIERARCHY.md).
 
-The [hospital reception design guide](docs/HOSPITAL_RECEPTION_DESIGN.md) walks top-down from a reusable reception contract through queueing, identity, affiliation, clinical tasks, payment policy and dispatch to pure primitives and explicit state/adapter boundaries. The executable reference remains a bounded synthetic experiment: it does not connect to a live registry, authenticate staff, prescribe treatment, settle payments or generate a deployed hospital application.
+Open **Interface & behavior → Document → Hospital reception example** for a loadable
+top-down design: emergency handoff with deferred administration, or queue →
+appointed booth → identity/medical record → encounter/payment policy → repeated
+vitals and fever review → doctor dispatch. Connected flow diagrams show labeled
+branches, waits, repeats and emergency interruptions at each composed boundary;
+**Design → Process flow** edits that plan and **Verify → Process walkthrough**
+highlights a chosen path. The
+[step-by-step reception guide](docs/HOSPITAL_RECEPTION_DESIGN.md) explains each
+boundary and aspect, and the independent routing and observation-history
+experiments. Unresolved responsibilities remain visible; this does not connect
+to a live registry, prescribe treatment or generate a deployed hospital app.
 
-The **Messages workspace** connects exact owned-state machines through typed routes, freezes message payloads and recipient revisions at dispatch, and tests delivery drops, rollback, lost acknowledgements and safe receipt replay. Pharmacy and school-library experiments share one reservation-to-ledger model. The delivery runner remains 0.7.0; state remains 0.6.0, pure/data remain 0.5.0 and application/deployment simulation remains 0.3.0.
+The **Messages workspace** connects exact owned-state machines through typed routes, freezes message payloads and recipient revisions at dispatch, and tests delivery drops, rollback, lost acknowledgements and safe receipt replay. Pharmacy and school-library experiments share one reservation-to-ledger model. The delivery runner remains 0.7.0; state remains 0.6.0, new arithmetic/iteration calculations record engine 0.6.0 while legacy pure calculations retain 0.5.0, data remains 0.5.0 and application/deployment simulation remains 0.3.0.
 
 The [product roadmap](docs/ROADMAP.md) describes the general-purpose engineering studio. The [recursive component architecture](docs/COMPOSITION_ARCHITECTURE.md) develops the full recommendation from UML, BPMN, C4, ERDs and flowcharts; [COMPOSITION_CONTRACT.md](docs/COMPOSITION_CONTRACT.md) defines the precise v0.4 subset. Healthcare is a reference use case, not a kernel dependency. The [component authoring guide](docs/COMPONENT_SDK.md) explains the implemented package subset and the future SDK; external executable plugins and application generation are not yet implemented.
 
@@ -65,13 +138,13 @@ The editable sample model is in `examples/retry-pipeline.json`.
 
 ## PostgreSQL storage
 
-`DATABASE_URL` is required. On startup, the Go service connects with a bounded timeout and initializes its tables and indexes in a transaction. The configured database must already exist; its role needs permission to create tables and indexes in the selected schema. Startup initialization is serialized across processes. The connection pool allows up to 10 open connections per app process.
+`DATABASE_URL` is required. On startup, the Go service connects with a bounded timeout and initializes its tables and indexes in a transaction. The configured database must already exist; its role needs permission to create tables and indexes in the selected schema. Startup initialization is serialized across processes. Each app process allows up to 10 query connections and 16 request-lease connections, for a maximum of 26 PostgreSQL connections.
 
 Projects and immutable run snapshots are stored as PostgreSQL JSON, with indexed IDs and timestamp columns. Separate component, data, state-machine and delivery-model catalogs store immutable versions in the same database. Pure evaluations, fixture validations, state scenarios and message experiments retain their exact inputs, definitions and results. State-scenario persistence saves experimental evidence; modeled instances do not become live application sessions. Health checks return HTTP 503 when PostgreSQL is unavailable. Deleting a project retains its recorded run snapshots.
 
 The old `STUDIO_DATA` setting and SQLite backend have been removed. Project JSON exports from the SQLite version can be imported into this version. Existing SQLite files and recorded history are not automatically migrated; retain the old database if you need that history.
 
-This version has no accounts or authentication; use it locally. Remote access needs an authenticated reverse proxy and an appropriate deployment configuration. For a remote PostgreSQL server, use its own credentials and TLS settings in `DATABASE_URL` (for example `sslmode=verify-full`).
+Remote access requires HTTPS and an appropriate deployment configuration; set `STUDIO_SECURE_COOKIES=true` behind an HTTPS reverse proxy. Accounts share one studio workspace rather than separate tenant databases. For a remote PostgreSQL server, use its own credentials and TLS settings in `DATABASE_URL` (for example `sslmode=verify-full`).
 
 ## First experiment: retries without duplicate writes
 
@@ -237,6 +310,9 @@ The verification record is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 | `STUDIO_WEB_DIR` | `web/dist` | Built Vue assets |
 | `STUDIO_GO_BINARY` | `go` | Optional Go executable path for `npm run dev` |
 | `PORT` | `5173` | Vite port for `npm run dev` |
+| `STUDIO_SETUP_TOKEN` | Generated at startup until setup completes | Operator secret for first-admin setup; at least 32 characters |
+| `STUDIO_SETUP_TOKEN_FILE` | Unset | Native server file containing the first-admin setup token |
+| `STUDIO_SECURE_COOKIES` | `false` | Set `true` behind an HTTPS reverse proxy |
 | `STUDIO_DOCKER_SUBNET` | `10.203.0.0/24` | Compose network subnet; set via the shell or Compose's `.env`, rather than `.env.local` |
 
 The development launcher optionally reads an untracked `.env.local`. Production reads environment variables directly. Run history shows the most recent 50 matching runs. Database files and local credentials are not committed to Git.
@@ -254,7 +330,7 @@ go vet ./...
 npm --prefix web run build
 ```
 
-With a server running, execute the end-to-end API checks:
+With a server running, set `STUDIO_TEST_USERNAME` and `STUDIO_TEST_PASSWORD` to an authorized test account, then execute the end-to-end API checks:
 
 ```sh
 node scripts/acceptance.mjs
@@ -265,11 +341,14 @@ node scripts/acceptance-data.mjs
 node scripts/acceptance-state.mjs
 node scripts/acceptance-delivery.mjs
 node scripts/acceptance-reception.mjs
+node scripts/acceptance-inspection.mjs
+node scripts/acceptance-system.mjs
+node scripts/acceptance-configuration.mjs
 ```
 
 Create `studio_test` only once. Storage and API tests create a unique schema per test and clean it up afterwards; the test role needs `CREATE` permission on the test database. Missing or unreachable PostgreSQL fails these tests instead of silently skipping them. Model, functional evaluator and simulation tests can run without a database using `go test ./internal/model ./internal/behavior ./internal/state ./internal/delivery ./internal/workflow ./internal/simulation`.
 
-Use `STUDIO_URL=http://127.0.0.1:18080` to target a separate test instance. The acceptance scripts delete their test projects afterwards; recorded runs, component/data-contract/state-machine/delivery-model versions and evaluation/validation/scenario evidence remain. Start the server with `DATABASE_URL="$TEST_DATABASE_URL"` and use a disposable database for acceptance testing. GitHub Actions provisions PostgreSQL 17 and runs all of these checks. A separate job builds the Docker image and runs all eight acceptance suites against the Compose stack.
+Use `STUDIO_URL=http://127.0.0.1:18080` to target a separate test instance. The acceptance scripts delete their test projects afterwards; recorded runs, component/data-contract/state-machine/delivery-model versions and evaluation/validation/scenario evidence remain. Start the server with `DATABASE_URL="$TEST_DATABASE_URL"` and use a disposable database for acceptance testing. GitHub Actions provisions PostgreSQL 17 and runs all of these checks. A separate job builds the Docker image and runs all eleven acceptance suites against the Compose stack.
 
 ## Repository structure
 
@@ -285,6 +364,8 @@ Use `STUDIO_URL=http://127.0.0.1:18080` to target a separate test instance. The 
 | `internal/testutil/` | Isolated PostgreSQL test schemas |
 | `internal/server/` | HTTP API and frontend serving |
 | `cmd/studio/` | Application entry point and graceful shutdown |
+| `cmd/studio-admin/` | Operator-only account bootstrap, creation and recovery |
+| `internal/auth/` | Password hashing, roles and opaque token primitives |
 | `cmd/componentcheck/` | Offline profile/bundle validation and composite test execution |
 | `cmd/datacheck/` | Offline data-contract, complete-fixture and compatibility checks |
 | `cmd/statecheck/` | Offline state-machine validation and scenario execution |
@@ -296,7 +377,7 @@ Use `STUDIO_URL=http://127.0.0.1:18080` to target a separate test instance. The 
 
 ## Next increments
 
-First establish explicit artifact kinds and a common parent/child design navigator for top-down and bottom-up work, as described in [DESIGN_HIERARCHY.md](docs/DESIGN_HIERARCHY.md). Then couple owned-state and message transitions to resource/failure simulation under an explicit clock and scheduling contract; add event scheduling and bounded parallel fork/join; optional and nested data types; isolated external effect adapters; application generation and measured implementation tests; model migrations and multi-user access. Each change should include a small reference scenario with an independently known outcome. See [ROADMAP.md](docs/ROADMAP.md) for the full product direction.
+First establish explicit artifact kinds and a common parent/child design navigator for top-down and bottom-up work, as described in [DESIGN_HIERARCHY.md](docs/DESIGN_HIERARCHY.md). Then couple owned-state and message transitions to resource/failure simulation under an explicit clock and scheduling contract; add event scheduling and bounded parallel fork/join; optional and nested data types; isolated external effect adapters; application generation and measured implementation tests; model migrations, tenant isolation and concurrent editing. Each change should include a small reference scenario with an independently known outcome. See [ROADMAP.md](docs/ROADMAP.md) for the full product direction.
 
 MIT licensed. Third-party dependencies retain their respective licences.
 

@@ -48,6 +48,12 @@ func Run(ctx context.Context, p Project) (Report, error) {
 	return RunScoped(ctx, p, nil)
 }
 func RunScoped(ctx context.Context, p Project, scope *TestScope) (Report, error) {
+	return runScoped(ctx, p, scope, nil)
+}
+
+// A packaged report can select a supported historical renderer for an exact
+// experiment identity. Results and assertions are always executed from source.
+func runScoped(ctx context.Context, p Project, scope *TestScope, recorded *Report) (Report, error) {
 	c := Compile(p)
 	r := Report{Compiler: CompilerVersion, SourceHash: c.SourceHash, Lock: c.Lock, Cases: []CaseResult{}}
 	if !c.Valid {
@@ -77,7 +83,7 @@ func RunScoped(ctx context.Context, p Project, scope *TestScope) (Report, error)
 			return Report{}, err
 		}
 		cr := CaseResult{Name: e.Name, Target: e.Target, ScenarioHash: Hash(e.Scenario), Assertions: []Assertion{}}
-		result, err := execute(ctx, c.Artifacts, e)
+		result, err := executeWithRecordedVersion(ctx, c.Artifacts, e, recordedEngineVersion(recorded, e))
 		if err != nil {
 			cr.Error = err.Error()
 			r.Passed = false
@@ -86,8 +92,12 @@ func RunScoped(ctx context.Context, p Project, scope *TestScope) (Report, error)
 		}
 		cr.Result, _ = json.Marshal(result)
 		totalBytes += len(cr.Result)
-		if len(cr.Result) > 8<<20 || totalBytes > 24<<20 {
-			return Report{}, fmt.Errorf("experiment result exceeds 8 MiB")
+		byteLimit := experimentResultByteLimit(c.Artifacts, e.Target)
+		if len(cr.Result) > byteLimit {
+			return Report{}, fmt.Errorf("experiment result exceeds %d MiB", byteLimit>>20)
+		}
+		if totalBytes > 24<<20 {
+			return Report{}, fmt.Errorf("experiment results exceed 24 MiB in total")
 		}
 		actual := decodeAny(cr.Result)
 		cr.Passed = true
@@ -102,7 +112,60 @@ func RunScoped(ctx context.Context, p Project, scope *TestScope) (Report, error)
 	}
 	return r, nil
 }
+
+// The State collection profile is an explicit opt-in on the exact target, not
+// on one of its children. The report-wide ceiling remains independently fixed.
+func experimentResultByteLimit(artifacts []Artifact, target Target) int {
+	if target.Kind == "state" {
+		for _, artifact := range artifacts {
+			if artifact.Kind != target.Kind || artifact.ID != target.ID || artifact.Version != target.Version || artifact.Digest != target.Digest {
+				continue
+			}
+			var metadata struct {
+				EvaluationProfile string `json:"evaluationProfile"`
+			}
+			if json.Unmarshal(artifact.Body, &metadata) == nil && metadata.EvaluationProfile == "collections" {
+				return state.LimitsForProfile(metadata.EvaluationProfile).ResultBytes
+			}
+		}
+	}
+	return 8 << 20
+}
+
+func recordedEngineVersion(recorded *Report, e Experiment) string {
+	if recorded == nil || e.Target.Kind != "system" {
+		return ""
+	}
+	var version string
+	matches := 0
+	scenarioHash := Hash(e.Scenario)
+	for _, saved := range recorded.Cases {
+		if saved.Name != e.Name || saved.Target != e.Target || saved.ScenarioHash != scenarioHash {
+			continue
+		}
+		matches++
+		if matches > 1 {
+			return ""
+		}
+		var header struct {
+			EngineVersion string `json:"engineVersion"`
+		}
+		if json.Unmarshal(saved.Result, &header) == nil {
+			version = header.EngineVersion
+		}
+	}
+	// Ambiguous or modified case identities cannot select a historical engine.
+	if matches != 1 {
+		return ""
+	}
+	return version
+}
+
 func execute(ctx context.Context, artifacts []Artifact, e Experiment) (any, error) {
+	return executeWithRecordedVersion(ctx, artifacts, e, "")
+}
+
+func executeWithRecordedVersion(ctx context.Context, artifacts []Artifact, e Experiment, recordedVersion string) (any, error) {
 	l := Library{artifacts}
 	a, err := l.find(e.Target.Kind, e.Target.ID, e.Target.Version, e.Target.Digest)
 	if err != nil {
@@ -168,6 +231,12 @@ func execute(ctx context.Context, artifacts []Artifact, e Experiment) (any, erro
 		var s systemrun.Scenario
 		if err = decode(&s); err != nil {
 			return nil, err
+		}
+		if recordedVersion == "system-scenario-4" {
+			if len(p.Plan.Workflows) == 0 {
+				return nil, fmt.Errorf("legacy workflow evidence requires a workflow system")
+			}
+			return systemrun.RunScenarioLegacy(ctx, p.Plan, s)
 		}
 		return systemrun.RunScenario(ctx, p.Plan, s)
 	case "timing":

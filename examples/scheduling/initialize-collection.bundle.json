@@ -1,0 +1,2223 @@
+{
+  "schemaVersion": 1,
+  "root": {
+    "packageId": "sdl.scheduling.initialize-collection",
+    "version": "1.0.0",
+    "digest": "2f06119afabae22daf405bfbca13129c533427e10011896e26a9101c84a1be07"
+  },
+  "packages": [
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.scheduling.initialize-collection",
+        "version": "1.0.0",
+        "name": "Initialize RM / DM task collection",
+        "description": "Initializes the runtime collection exactly once from checked task inputs. Invalid task collections produce a denial without committing runtime state.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "tasks",
+              "type": "collection",
+              "recordRef": {
+                "contractId": "sdl.scheduling.tasks",
+                "version": "1.0.0",
+                "digest": "cde84a938e1f85a777769e303d6705e8c9eef50f9b9b145cedd45ac056db1abd",
+                "record": "PeriodicTask"
+              }
+            },
+            {
+              "name": "policy",
+              "type": "string"
+            },
+            {
+              "name": "initialized",
+              "type": "boolean"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "runtimeTasks",
+              "type": "collection",
+              "recordRef": {
+                "contractId": "sdl.scheduling.runtime",
+                "version": "1.0.0",
+                "digest": "f8844f3acffb4d9c111e62df6b70dcdfc96a8d616a0ab2a6fbfbd1e297fe9cbb",
+                "record": "RuntimeTask"
+              }
+            },
+            {
+              "name": "initialized",
+              "type": "boolean"
+            },
+            {
+              "name": "accepted",
+              "type": "boolean"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "taskCount",
+              "type": "integer"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "validate",
+              "component": {
+                "packageId": "sdl.scheduling.validate-task-collection",
+                "version": "1.0.0",
+                "digest": "658c84f0cb9b9d7a299712070bc412dfda6229063ca4dab35f1ccf39237001ec"
+              },
+              "inputs": {
+                "policy": {
+                  "input": "policy"
+                },
+                "tasks": {
+                  "input": "tasks"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "id": "initialize",
+              "component": {
+                "packageId": "sdl.scheduling.initialize-task-step",
+                "version": "1.0.0",
+                "digest": "3ede1131e1298528220ec7192d4d877ea1749eff43c3ae78a8a3ffa8169310b1"
+              },
+              "inputs": {
+                "value": {
+                  "literal": {
+                    "type": "collection",
+                    "recordRef": {
+                      "contractId": "sdl.scheduling.runtime",
+                      "version": "1.0.0",
+                      "digest": "f8844f3acffb4d9c111e62df6b70dcdfc96a8d616a0ab2a6fbfbd1e297fe9cbb",
+                      "record": "RuntimeTask"
+                    },
+                    "collection": []
+                  }
+                },
+                "values": {
+                  "input": "tasks"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              },
+              "iteration": {
+                "mode": "fold",
+                "maxIterations": 16,
+                "trace": "summary"
+              }
+            },
+            {
+              "id": "uninitialized",
+              "op": "not",
+              "inputs": {
+                "value": {
+                  "input": "initialized"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              }
+            },
+            {
+              "id": "supported",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "validate",
+                  "port": "supported"
+                },
+                "right": {
+                  "node": "initialize",
+                  "port": "completed"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              }
+            },
+            {
+              "id": "accepted",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "uninitialized",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 200
+              }
+            },
+            {
+              "id": "initialized",
+              "op": "or",
+              "inputs": {
+                "left": {
+                  "input": "initialized"
+                },
+                "right": {
+                  "node": "accepted",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 200
+              }
+            },
+            {
+              "id": "values",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "accepted",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "collection",
+                    "recordRef": {
+                      "contractId": "sdl.scheduling.runtime",
+                      "version": "1.0.0",
+                      "digest": "f8844f3acffb4d9c111e62df6b70dcdfc96a8d616a0ab2a6fbfbd1e297fe9cbb",
+                      "record": "RuntimeTask"
+                    },
+                    "collection": []
+                  }
+                },
+                "trueValue": {
+                  "node": "initialize",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 200
+              }
+            },
+            {
+              "id": "initialStatus",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "node": "validate",
+                  "port": "reason"
+                },
+                "trueValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "initialized"
+                  }
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 200
+              }
+            },
+            {
+              "id": "status",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "uninitialized",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "already_initialized"
+                  }
+                },
+                "trueValue": {
+                  "node": "initialStatus",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 400
+              }
+            }
+          ],
+          "bindings": {
+            "accepted": {
+              "node": "accepted",
+              "port": "result"
+            },
+            "initialized": {
+              "node": "initialized",
+              "port": "result"
+            },
+            "runtimeTasks": {
+              "node": "values",
+              "port": "result"
+            },
+            "status": {
+              "node": "status",
+              "port": "result"
+            },
+            "taskCount": {
+              "node": "validate",
+              "port": "taskCount"
+            }
+          }
+        },
+        "dataContracts": [
+          {
+            "contract": {
+              "schemaVersion": 1,
+              "id": "sdl.scheduling.tasks",
+              "version": "1.0.0",
+              "name": "Periodic scheduling task collections",
+              "description": "Task inputs shared by collection-based scheduling models. Execution and analytical components declare their checked capacity and timing assumptions separately.",
+              "author": "SDL Studio contributors",
+              "license": "MIT",
+              "records": [
+                {
+                  "name": "PeriodicTask",
+                  "fields": [
+                    {
+                      "name": "taskId",
+                      "type": "string"
+                    },
+                    {
+                      "name": "offset",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "wcet",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "deadline",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "period",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "name": "Tasks",
+                  "record": "PeriodicTask",
+                  "primaryKey": [
+                    "taskId"
+                  ],
+                  "uniqueKeys": [],
+                  "position": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ],
+              "relationships": []
+            },
+            "digest": "cde84a938e1f85a777769e303d6705e8c9eef50f9b9b145cedd45ac056db1abd"
+          },
+          {
+            "contract": {
+              "schemaVersion": 1,
+              "id": "sdl.scheduling.runtime",
+              "version": "1.0.0",
+              "name": "Periodic scheduling runtime collections",
+              "description": "One current job per task for bounded synchronous constrained-deadline scheduling. The immutable task order supplies deterministic priority ties.",
+              "author": "SDL Studio contributors",
+              "license": "MIT",
+              "records": [
+                {
+                  "name": "RuntimeTask",
+                  "fields": [
+                    {
+                      "name": "taskId",
+                      "type": "string"
+                    },
+                    {
+                      "name": "offset",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "wcet",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "deadline",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "period",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "order",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "jobNumber",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "releaseTime",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "absoluteDeadline",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "remainingTime",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "nextRelease",
+                      "type": "integer"
+                    }
+                  ]
+                },
+                {
+                  "name": "RuntimeAudit",
+                  "fields": [
+                    {
+                      "name": "valid",
+                      "type": "boolean"
+                    },
+                    {
+                      "name": "order",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "name": "RuntimeTasks",
+                  "record": "RuntimeTask",
+                  "primaryKey": [
+                    "taskId",
+                    "jobNumber"
+                  ],
+                  "uniqueKeys": [],
+                  "position": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ],
+              "relationships": []
+            },
+            "digest": "f8844f3acffb4d9c111e62df6b70dcdfc96a8d616a0ab2a6fbfbd1e297fe9cbb"
+          }
+        ],
+        "evaluationProfile": "collections"
+      },
+      "digest": "2f06119afabae22daf405bfbca13129c533427e10011896e26a9101c84a1be07"
+    },
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.scheduling.validate-task-collection",
+        "version": "1.0.0",
+        "name": "Validate collection scheduling inputs",
+        "description": "Accepts 1–16 independent synchronous tasks with unique nonempty taskId, positive C/D/T \u003c= 1000000, D \u003c= T, and policy RM or DM. C \u003e D is supported and leads to a genuine deadline miss.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "tasks",
+              "type": "collection",
+              "recordRef": {
+                "contractId": "sdl.scheduling.tasks",
+                "version": "1.0.0",
+                "digest": "cde84a938e1f85a777769e303d6705e8c9eef50f9b9b145cedd45ac056db1abd",
+                "record": "PeriodicTask"
+              }
+            },
+            {
+              "name": "policy",
+              "type": "string"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "supported",
+              "type": "boolean"
+            },
+            {
+              "name": "reason",
+              "type": "string"
+            },
+            {
+              "name": "taskCount",
+              "type": "integer"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "count",
+              "op": "collection_count",
+              "inputs": {
+                "values": {
+                  "input": "tasks"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "id": "nonempty",
+              "op": "less_than",
+              "inputs": {
+                "left": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "right": {
+                  "node": "count",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              }
+            },
+            {
+              "id": "bounded",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "node": "count",
+                  "port": "result"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 16
+                  }
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              }
+            },
+            {
+              "id": "countOK",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "nonempty",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "bounded",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              }
+            },
+            {
+              "id": "rm",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "input": "policy"
+                },
+                "right": {
+                  "literal": {
+                    "type": "string",
+                    "string": "RM"
+                  }
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 200
+              }
+            },
+            {
+              "id": "dm",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "input": "policy"
+                },
+                "right": {
+                  "literal": {
+                    "type": "string",
+                    "string": "DM"
+                  }
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 200
+              }
+            },
+            {
+              "id": "policyOK",
+              "op": "or",
+              "inputs": {
+                "left": {
+                  "node": "rm",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "dm",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 200
+              }
+            },
+            {
+              "id": "tasksValid",
+              "component": {
+                "packageId": "sdl.scheduling.validate-task-step",
+                "version": "1.0.0",
+                "digest": "a764ae49a1d587e81f1bd5f9618242504fd1eba131dfa7326acd7d57ea1f268c"
+              },
+              "inputs": {
+                "tasks": {
+                  "input": "tasks"
+                },
+                "value": {
+                  "literal": {
+                    "type": "boolean",
+                    "boolean": true
+                  }
+                },
+                "values": {
+                  "input": "tasks"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 200
+              },
+              "iteration": {
+                "mode": "fold",
+                "maxIterations": 16,
+                "trace": "summary"
+              }
+            },
+            {
+              "id": "complete",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "tasksValid",
+                  "port": "completed"
+                },
+                "right": {
+                  "node": "tasksValid",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 400
+              }
+            },
+            {
+              "id": "validCount",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "complete",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "countOK",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 400
+              }
+            },
+            {
+              "id": "supported",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "validCount",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "policyOK",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 400
+              }
+            },
+            {
+              "id": "taskReason",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "countOK",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "unsupported_task_count"
+                  }
+                },
+                "trueValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "unsupported_task_values"
+                  }
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 400
+              }
+            },
+            {
+              "id": "policyReason",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "policyOK",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "unsupported_policy"
+                  }
+                },
+                "trueValue": {
+                  "node": "taskReason",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 600
+              }
+            },
+            {
+              "id": "reason",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "node": "policyReason",
+                  "port": "result"
+                },
+                "trueValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "supported"
+                  }
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 600
+              }
+            }
+          ],
+          "bindings": {
+            "reason": {
+              "node": "reason",
+              "port": "result"
+            },
+            "supported": {
+              "node": "supported",
+              "port": "result"
+            },
+            "taskCount": {
+              "node": "count",
+              "port": "result"
+            }
+          }
+        },
+        "dataContracts": [
+          {
+            "contract": {
+              "schemaVersion": 1,
+              "id": "sdl.scheduling.tasks",
+              "version": "1.0.0",
+              "name": "Periodic scheduling task collections",
+              "description": "Task inputs shared by collection-based scheduling models. Execution and analytical components declare their checked capacity and timing assumptions separately.",
+              "author": "SDL Studio contributors",
+              "license": "MIT",
+              "records": [
+                {
+                  "name": "PeriodicTask",
+                  "fields": [
+                    {
+                      "name": "taskId",
+                      "type": "string"
+                    },
+                    {
+                      "name": "offset",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "wcet",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "deadline",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "period",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "name": "Tasks",
+                  "record": "PeriodicTask",
+                  "primaryKey": [
+                    "taskId"
+                  ],
+                  "uniqueKeys": [],
+                  "position": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ],
+              "relationships": []
+            },
+            "digest": "cde84a938e1f85a777769e303d6705e8c9eef50f9b9b145cedd45ac056db1abd"
+          }
+        ],
+        "evaluationProfile": "collections"
+      },
+      "digest": "658c84f0cb9b9d7a299712070bc412dfda6229063ca4dab35f1ccf39237001ec"
+    },
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.scheduling.validate-task-step",
+        "version": "1.0.0",
+        "name": "Validate one task in the collection",
+        "description": "Checks task parameters and exact unique nonempty identities.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "value",
+              "type": "boolean"
+            },
+            {
+              "name": "item",
+              "type": "record",
+              "recordRef": {
+                "contractId": "sdl.scheduling.tasks",
+                "version": "1.0.0",
+                "digest": "cde84a938e1f85a777769e303d6705e8c9eef50f9b9b145cedd45ac056db1abd",
+                "record": "PeriodicTask"
+              }
+            },
+            {
+              "name": "tasks",
+              "type": "collection",
+              "recordRef": {
+                "contractId": "sdl.scheduling.tasks",
+                "version": "1.0.0",
+                "digest": "cde84a938e1f85a777769e303d6705e8c9eef50f9b9b145cedd45ac056db1abd",
+                "record": "PeriodicTask"
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "value",
+              "type": "boolean"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "taskId",
+              "op": "record_get",
+              "inputs": {
+                "value": {
+                  "input": "item"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "field": "taskId"
+            },
+            {
+              "id": "offset",
+              "op": "record_get",
+              "inputs": {
+                "value": {
+                  "input": "item"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              },
+              "field": "offset"
+            },
+            {
+              "id": "wcet",
+              "op": "record_get",
+              "inputs": {
+                "value": {
+                  "input": "item"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              },
+              "field": "wcet"
+            },
+            {
+              "id": "deadline",
+              "op": "record_get",
+              "inputs": {
+                "value": {
+                  "input": "item"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              },
+              "field": "deadline"
+            },
+            {
+              "id": "period",
+              "op": "record_get",
+              "inputs": {
+                "value": {
+                  "input": "item"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 200
+              },
+              "field": "period"
+            },
+            {
+              "id": "scope",
+              "component": {
+                "packageId": "sdl.analysis.periodic-task-scope",
+                "version": "1.0.0",
+                "digest": "e6f4d4a134fed74f0938b0eb783ef627122e21989d1fd7be96acb2b64189ae30"
+              },
+              "inputs": {
+                "c": {
+                  "node": "wcet",
+                  "port": "result"
+                },
+                "d": {
+                  "node": "deadline",
+                  "port": "result"
+                },
+                "o": {
+                  "node": "offset",
+                  "port": "result"
+                },
+                "t": {
+                  "node": "period",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 200
+              }
+            },
+            {
+              "id": "duplicates",
+              "component": {
+                "packageId": "sdl.scheduling.count-task-identity",
+                "version": "1.0.0",
+                "digest": "0d2c0be9b629b2bbc2f549b0b39bf7421d688ce8daef3e6e47b47d7a2cccaf6a"
+              },
+              "inputs": {
+                "target": {
+                  "node": "taskId",
+                  "port": "result"
+                },
+                "value": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "values": {
+                  "input": "tasks"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 200
+              },
+              "iteration": {
+                "mode": "fold",
+                "maxIterations": 16,
+                "trace": "summary"
+              }
+            },
+            {
+              "id": "unique",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "node": "duplicates",
+                  "port": "result"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1
+                  }
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 200
+              }
+            },
+            {
+              "id": "empty",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "node": "taskId",
+                  "port": "result"
+                },
+                "right": {
+                  "literal": {
+                    "type": "string",
+                    "string": ""
+                  }
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 400
+              }
+            },
+            {
+              "id": "named",
+              "op": "not",
+              "inputs": {
+                "value": {
+                  "node": "empty",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 400
+              }
+            },
+            {
+              "id": "identityOK",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "unique",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "named",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 400
+              }
+            },
+            {
+              "id": "scopeOK",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "identityOK",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "scope",
+                  "port": "valid"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 400
+              }
+            },
+            {
+              "id": "valid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "input": "value"
+                },
+                "right": {
+                  "node": "scopeOK",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 600
+              }
+            }
+          ],
+          "bindings": {
+            "value": {
+              "node": "valid",
+              "port": "result"
+            }
+          }
+        },
+        "dataContracts": [
+          {
+            "contract": {
+              "schemaVersion": 1,
+              "id": "sdl.scheduling.tasks",
+              "version": "1.0.0",
+              "name": "Periodic scheduling task collections",
+              "description": "Task inputs shared by collection-based scheduling models. Execution and analytical components declare their checked capacity and timing assumptions separately.",
+              "author": "SDL Studio contributors",
+              "license": "MIT",
+              "records": [
+                {
+                  "name": "PeriodicTask",
+                  "fields": [
+                    {
+                      "name": "taskId",
+                      "type": "string"
+                    },
+                    {
+                      "name": "offset",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "wcet",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "deadline",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "period",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "name": "Tasks",
+                  "record": "PeriodicTask",
+                  "primaryKey": [
+                    "taskId"
+                  ],
+                  "uniqueKeys": [],
+                  "position": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ],
+              "relationships": []
+            },
+            "digest": "cde84a938e1f85a777769e303d6705e8c9eef50f9b9b145cedd45ac056db1abd"
+          }
+        ],
+        "evaluationProfile": "collections"
+      },
+      "digest": "a764ae49a1d587e81f1bd5f9618242504fd1eba131dfa7326acd7d57ea1f268c"
+    },
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.scheduling.count-task-identity",
+        "version": "1.0.0",
+        "name": "Count exact task identities",
+        "description": "Counts a supplied exact taskId without treating collection position as identity.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "value",
+              "type": "integer"
+            },
+            {
+              "name": "item",
+              "type": "record",
+              "recordRef": {
+                "contractId": "sdl.scheduling.tasks",
+                "version": "1.0.0",
+                "digest": "cde84a938e1f85a777769e303d6705e8c9eef50f9b9b145cedd45ac056db1abd",
+                "record": "PeriodicTask"
+              }
+            },
+            {
+              "name": "target",
+              "type": "string"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "value",
+              "type": "integer"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "taskId",
+              "op": "record_get",
+              "inputs": {
+                "value": {
+                  "input": "item"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "field": "taskId"
+            },
+            {
+              "id": "same",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "node": "taskId",
+                  "port": "result"
+                },
+                "right": {
+                  "input": "target"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              }
+            },
+            {
+              "id": "delta",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "same",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "trueValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1
+                  }
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              }
+            },
+            {
+              "id": "count",
+              "op": "add",
+              "inputs": {
+                "left": {
+                  "input": "value"
+                },
+                "right": {
+                  "node": "delta",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              }
+            }
+          ],
+          "bindings": {
+            "value": {
+              "node": "count",
+              "port": "result"
+            }
+          }
+        },
+        "dataContracts": [
+          {
+            "contract": {
+              "schemaVersion": 1,
+              "id": "sdl.scheduling.tasks",
+              "version": "1.0.0",
+              "name": "Periodic scheduling task collections",
+              "description": "Task inputs shared by collection-based scheduling models. Execution and analytical components declare their checked capacity and timing assumptions separately.",
+              "author": "SDL Studio contributors",
+              "license": "MIT",
+              "records": [
+                {
+                  "name": "PeriodicTask",
+                  "fields": [
+                    {
+                      "name": "taskId",
+                      "type": "string"
+                    },
+                    {
+                      "name": "offset",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "wcet",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "deadline",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "period",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "name": "Tasks",
+                  "record": "PeriodicTask",
+                  "primaryKey": [
+                    "taskId"
+                  ],
+                  "uniqueKeys": [],
+                  "position": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ],
+              "relationships": []
+            },
+            "digest": "cde84a938e1f85a777769e303d6705e8c9eef50f9b9b145cedd45ac056db1abd"
+          }
+        ],
+        "evaluationProfile": "collections"
+      },
+      "digest": "0d2c0be9b629b2bbc2f549b0b39bf7421d688ce8daef3e6e47b47d7a2cccaf6a"
+    },
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.analysis.periodic-task-scope",
+        "version": "1.0.0",
+        "name": "Constrained periodic task scope",
+        "description": "Checks one synchronous task: offset 0; positive integer C, D and T no greater than 1000000; D \u003c= T. C \u003e D is supported so the analysis can prove a deadline failure.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "c",
+              "type": "integer"
+            },
+            {
+              "name": "d",
+              "type": "integer"
+            },
+            {
+              "name": "t",
+              "type": "integer"
+            },
+            {
+              "name": "o",
+              "type": "integer"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "valid",
+              "type": "boolean"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "cPositive",
+              "op": "less_than",
+              "inputs": {
+                "left": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "right": {
+                  "input": "c"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "id": "cBounded",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "c"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1000000
+                  }
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              }
+            },
+            {
+              "id": "cInRange",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "cPositive",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "cBounded",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              }
+            },
+            {
+              "id": "dPositive",
+              "op": "less_than",
+              "inputs": {
+                "left": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "right": {
+                  "input": "d"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              }
+            },
+            {
+              "id": "dBounded",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "d"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1000000
+                  }
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 200
+              }
+            },
+            {
+              "id": "dInRange",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "dPositive",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "dBounded",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 200
+              }
+            },
+            {
+              "id": "tPositive",
+              "op": "less_than",
+              "inputs": {
+                "left": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "right": {
+                  "input": "t"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 200
+              }
+            },
+            {
+              "id": "tBounded",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "t"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1000000
+                  }
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 200
+              }
+            },
+            {
+              "id": "tInRange",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "tPositive",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "tBounded",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 400
+              }
+            },
+            {
+              "id": "synchronous",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "input": "o"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 400
+              }
+            },
+            {
+              "id": "constrained",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "d"
+                },
+                "right": {
+                  "input": "t"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 400
+              }
+            },
+            {
+              "id": "cdValid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "cInRange",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "dInRange",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 400
+              }
+            },
+            {
+              "id": "parametersValid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "cdValid",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "tInRange",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 600
+              }
+            },
+            {
+              "id": "scopeValid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "synchronous",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "constrained",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 600
+              }
+            },
+            {
+              "id": "valid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "parametersValid",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "scopeValid",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 600
+              }
+            }
+          ],
+          "bindings": {
+            "valid": {
+              "node": "valid",
+              "port": "result"
+            }
+          }
+        }
+      },
+      "digest": "e6f4d4a134fed74f0938b0eb783ef627122e21989d1fd7be96acb2b64189ae30"
+    },
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.scheduling.initialize-task-step",
+        "version": "1.0.0",
+        "name": "Initialize one runtime task",
+        "description": "Builds the first job and next-release counter. The caller commits only a fully validated collection.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "value",
+              "type": "collection",
+              "recordRef": {
+                "contractId": "sdl.scheduling.runtime",
+                "version": "1.0.0",
+                "digest": "f8844f3acffb4d9c111e62df6b70dcdfc96a8d616a0ab2a6fbfbd1e297fe9cbb",
+                "record": "RuntimeTask"
+              }
+            },
+            {
+              "name": "item",
+              "type": "record",
+              "recordRef": {
+                "contractId": "sdl.scheduling.tasks",
+                "version": "1.0.0",
+                "digest": "cde84a938e1f85a777769e303d6705e8c9eef50f9b9b145cedd45ac056db1abd",
+                "record": "PeriodicTask"
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "name": "value",
+              "type": "collection",
+              "recordRef": {
+                "contractId": "sdl.scheduling.runtime",
+                "version": "1.0.0",
+                "digest": "f8844f3acffb4d9c111e62df6b70dcdfc96a8d616a0ab2a6fbfbd1e297fe9cbb",
+                "record": "RuntimeTask"
+              }
+            }
+          ],
+          "nodes": [
+            {
+              "id": "taskId",
+              "op": "record_get",
+              "inputs": {
+                "value": {
+                  "input": "item"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "field": "taskId"
+            },
+            {
+              "id": "offset",
+              "op": "record_get",
+              "inputs": {
+                "value": {
+                  "input": "item"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              },
+              "field": "offset"
+            },
+            {
+              "id": "wcet",
+              "op": "record_get",
+              "inputs": {
+                "value": {
+                  "input": "item"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              },
+              "field": "wcet"
+            },
+            {
+              "id": "deadline",
+              "op": "record_get",
+              "inputs": {
+                "value": {
+                  "input": "item"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              },
+              "field": "deadline"
+            },
+            {
+              "id": "period",
+              "op": "record_get",
+              "inputs": {
+                "value": {
+                  "input": "item"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 200
+              },
+              "field": "period"
+            },
+            {
+              "id": "count",
+              "op": "collection_count",
+              "inputs": {
+                "values": {
+                  "input": "value"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 200
+              }
+            },
+            {
+              "id": "order",
+              "op": "add",
+              "inputs": {
+                "left": {
+                  "node": "count",
+                  "port": "result"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1
+                  }
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 200
+              }
+            },
+            {
+              "id": "runtime",
+              "op": "record_make",
+              "inputs": {
+                "absoluteDeadline": {
+                  "node": "deadline",
+                  "port": "result"
+                },
+                "deadline": {
+                  "node": "deadline",
+                  "port": "result"
+                },
+                "jobNumber": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1
+                  }
+                },
+                "nextRelease": {
+                  "node": "period",
+                  "port": "result"
+                },
+                "offset": {
+                  "node": "offset",
+                  "port": "result"
+                },
+                "order": {
+                  "node": "order",
+                  "port": "result"
+                },
+                "period": {
+                  "node": "period",
+                  "port": "result"
+                },
+                "releaseTime": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "remainingTime": {
+                  "node": "wcet",
+                  "port": "result"
+                },
+                "taskId": {
+                  "node": "taskId",
+                  "port": "result"
+                },
+                "wcet": {
+                  "node": "wcet",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 200
+              },
+              "recordRef": {
+                "contractId": "sdl.scheduling.runtime",
+                "version": "1.0.0",
+                "digest": "f8844f3acffb4d9c111e62df6b70dcdfc96a8d616a0ab2a6fbfbd1e297fe9cbb",
+                "record": "RuntimeTask"
+              }
+            },
+            {
+              "id": "append",
+              "op": "collection_append",
+              "inputs": {
+                "value": {
+                  "node": "runtime",
+                  "port": "result"
+                },
+                "values": {
+                  "input": "value"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 400
+              }
+            }
+          ],
+          "bindings": {
+            "value": {
+              "node": "append",
+              "port": "result"
+            }
+          }
+        },
+        "dataContracts": [
+          {
+            "contract": {
+              "schemaVersion": 1,
+              "id": "sdl.scheduling.tasks",
+              "version": "1.0.0",
+              "name": "Periodic scheduling task collections",
+              "description": "Task inputs shared by collection-based scheduling models. Execution and analytical components declare their checked capacity and timing assumptions separately.",
+              "author": "SDL Studio contributors",
+              "license": "MIT",
+              "records": [
+                {
+                  "name": "PeriodicTask",
+                  "fields": [
+                    {
+                      "name": "taskId",
+                      "type": "string"
+                    },
+                    {
+                      "name": "offset",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "wcet",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "deadline",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "period",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "name": "Tasks",
+                  "record": "PeriodicTask",
+                  "primaryKey": [
+                    "taskId"
+                  ],
+                  "uniqueKeys": [],
+                  "position": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ],
+              "relationships": []
+            },
+            "digest": "cde84a938e1f85a777769e303d6705e8c9eef50f9b9b145cedd45ac056db1abd"
+          },
+          {
+            "contract": {
+              "schemaVersion": 1,
+              "id": "sdl.scheduling.runtime",
+              "version": "1.0.0",
+              "name": "Periodic scheduling runtime collections",
+              "description": "One current job per task for bounded synchronous constrained-deadline scheduling. The immutable task order supplies deterministic priority ties.",
+              "author": "SDL Studio contributors",
+              "license": "MIT",
+              "records": [
+                {
+                  "name": "RuntimeTask",
+                  "fields": [
+                    {
+                      "name": "taskId",
+                      "type": "string"
+                    },
+                    {
+                      "name": "offset",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "wcet",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "deadline",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "period",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "order",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "jobNumber",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "releaseTime",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "absoluteDeadline",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "remainingTime",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "nextRelease",
+                      "type": "integer"
+                    }
+                  ]
+                },
+                {
+                  "name": "RuntimeAudit",
+                  "fields": [
+                    {
+                      "name": "valid",
+                      "type": "boolean"
+                    },
+                    {
+                      "name": "order",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "name": "RuntimeTasks",
+                  "record": "RuntimeTask",
+                  "primaryKey": [
+                    "taskId",
+                    "jobNumber"
+                  ],
+                  "uniqueKeys": [],
+                  "position": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ],
+              "relationships": []
+            },
+            "digest": "f8844f3acffb4d9c111e62df6b70dcdfc96a8d616a0ab2a6fbfbd1e297fe9cbb"
+          }
+        ],
+        "evaluationProfile": "collections"
+      },
+      "digest": "3ede1131e1298528220ec7192d4d877ea1749eff43c3ae78a8a3ffa8169310b1"
+    }
+  ]
+}

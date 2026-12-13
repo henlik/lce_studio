@@ -36,6 +36,7 @@ func rawDataRequest(s *Server, path, raw string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest("POST", path, strings.NewReader(raw))
 	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
+	attachTestAuth(s, r)
 	s.ServeHTTP(w, r)
 	return w
 }
@@ -200,6 +201,7 @@ func TestDataHTTPFailuresDoNotSaveEvidence(t *testing.T) {
 		r := httptest.NewRequest("POST", path, bytes.NewReader(raw)).WithContext(ctx)
 		r.Header.Set("Content-Type", "application/json")
 		w = httptest.NewRecorder()
+		attachTestAuth(s, r)
 		s.ServeHTTP(w, r)
 		if w.Code != 408 || len(s.runs) != 0 {
 			t.Fatalf("cancelled %s: %d slots=%d %s", path, w.Code, len(s.runs), w.Body.String())
@@ -283,6 +285,7 @@ func TestDataHTTPBoundaryPolicies(t *testing.T) {
 				r.Header.Set("Origin", tc.origin)
 			}
 			w := httptest.NewRecorder()
+			attachTestAuth(s, r)
 			s.ServeHTTP(w, r)
 			if w.Code != tc.want {
 				t.Fatalf("%s: want%d got%d %s", path, tc.want, w.Code, w.Body.String())
@@ -305,7 +308,7 @@ func TestStructuredHTTPPortableBundleAndCatalogIsolation(t *testing.T) {
 	s := testServer(t)
 	w := req(t, s, "GET", "/api/components/structured-primitives", nil)
 	var primitives []model.PrimitiveSpec
-	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &primitives) != nil || len(primitives) != 16 {
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &primitives) != nil || len(primitives) != 19 {
 		t.Fatalf("structured primitives: %d %s", w.Code, w.Body.String())
 	}
 	w = req(t, s, "GET", "/api/components/structured-examples", nil)

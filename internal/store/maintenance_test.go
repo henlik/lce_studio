@@ -45,12 +45,22 @@ func seedMaintenanceTables(t *testing.T, s *Store) {
 		for i, c := range table.columns {
 			slots[i] = fmt.Sprintf("$%d", i+1)
 			switch c {
-			case "body", "summary":
+			case "body", "summary", "inputs":
 				values[i] = `{"seed":9223372036854775807,"text":"café <☃> \\n","nested":{"x":true}}`
-			case "created_at", "updated_at", "installed_at":
+			case "created_at", "updated_at", "installed_at", "lease_until":
 				values[i] = "2026-11-15T11:25:37.123456Z"
 			case "version":
-				values[i] = "1.0.0"
+				if table.name == "experiment_runs" {
+					values[i] = 0
+				} else {
+					values[i] = "1.0.0"
+				}
+			case "case_count":
+				values[i] = 1
+			case "chunk_count", "chunk_index":
+				values[i] = 0
+			case "run_id":
+				values[i] = "experiment_runs-row"
 			case "id":
 				values[i] = table.name + "-row"
 			case "execution_id":
@@ -81,7 +91,7 @@ func TestStudioBackupResetRestoreAllTables(t *testing.T) {
 		t.Fatal(e)
 	}
 	counts := BackupRowCounts(b)
-	if len(counts) != 18 {
+	if len(counts) != 24 {
 		t.Fatal(counts)
 	}
 	for name, n := range counts {
@@ -110,7 +120,7 @@ func TestStudioBackupResetRestoreAllTables(t *testing.T) {
 		t.Fatal(sentinel, e)
 	}
 	retained, e := s.StudioBackups(ctx)
-	if e != nil || len(retained) != 2 || retained[1].Rows != 18 || retained[1].Drafts != 1 {
+	if e != nil || len(retained) != 2 || retained[1].Rows != 24 || retained[1].Drafts != 1 {
 		t.Fatal(retained, e)
 	}
 	// Lost-response retries cannot delete new data after the original reset.

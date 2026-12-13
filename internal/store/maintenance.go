@@ -48,6 +48,12 @@ var studioTables = []backupTable{
 	{"system_executions", []string{"id", "system_id", "created_at", "body"}, "id"},
 	{"system_execution_replays", []string{"id", "execution_id", "created_at", "body"}, "id"},
 	{"system_evidence", []string{"id", "system_id", "created_at", "body"}, "id"},
+	{"experiment_definitions", []string{"digest", "body", "created_at"}, "digest"},
+	{"experiment_suites", []string{"id", "name", "definition_digest", "case_count", "created_at", "inputs"}, "id"},
+	{"experiment_runs", []string{"id", "definition_digest", "suite_id", "created_at", "updated_at", "status", "message", "lease_owner", "lease_until", "version", "chunk_count", "body", "summary"}, "id"},
+	{"experiment_chunks", []string{"run_id", "chunk_index", "digest", "body"}, "run_id,chunk_index"},
+	{"experiment_receipts", []string{"run_id", "owner_id", "instance_id", "command_id", "body"}, "run_id,owner_id,instance_id,command_id"},
+	{"experiment_effects", []string{"run_id", "owner_id", "instance_id", "effect_id", "body"}, "run_id,owner_id,effect_id"},
 }
 
 type BrowserDraft struct {
@@ -215,6 +221,23 @@ func decodeSnapshot(raw string) (databaseSnapshot, error) {
 	}
 	if d.Decode(new(any)) != io.EOF {
 		return nil, fmt.Errorf("invalid database snapshot")
+	}
+	// Pre-experiment backups have exactly the previous complete table set.
+	// Only that recognized older shape receives empty new tables: a partially
+	// missing modern backup or a missing legacy table is still rejected.
+	legacyCount := len(studioTables) - 6
+	if len(tables) == legacyCount {
+		for _, t := range studioTables[:legacyCount] {
+			if _, exists := tables[t.name]; !exists {
+				return nil, fmt.Errorf("legacy backup is missing table %s", t.name)
+			}
+		}
+		for _, t := range studioTables[legacyCount:] {
+			if _, exists := tables[t.name]; exists {
+				return nil, fmt.Errorf("backup table set is incomplete or unsupported")
+			}
+			tables[t.name] = []json.RawMessage{}
+		}
 	}
 	if len(tables) != len(studioTables) {
 		return nil, fmt.Errorf("backup table set is incomplete or unsupported")
@@ -388,7 +411,7 @@ func (s *Store) ReplaceStudio(ctx context.Context, epoch, backupID string, targe
 			return state, e
 		}
 	}
-	// The only application FK is replays -> executions. Delete in reverse order.
+	// Foreign keys follow the declared table order. Delete in reverse order.
 	for i := len(studioTables) - 1; i >= 0; i-- {
 		if _, e = tx.ExecContext(ctx, "DELETE FROM "+studioTables[i].name); e != nil {
 			return state, e

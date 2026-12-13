@@ -5,7 +5,8 @@ const contextEvents=defineEmits<{aspectOpened:[context:AspectContext]}>();
 import { watch as watchInspection } from "vue";
 const inspectionProps = defineProps<{ inspectionRequest?: {nonce: number; body: Record<string, any>} }>();
 import StudioRibbon from "./StudioRibbon.vue";
-import { useWorkspaceDraft } from "../composables/useWorkspaceDraft";
+import { focusComponentSource, useComponentTask } from "../composables/useComponentTask";
+import { useAspectDraft as useWorkspaceDraft } from "../composables/useAspectDraft";
 import { useActionFeedback } from "../composables/useNotifications";
 import DraftStatus from "./DraftStatus.vue";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
@@ -38,6 +39,9 @@ import {
   typeLabel,
   cloneBehavior,
   dependencyClosure,
+  configureNodeIteration,
+  iterationModes,
+  maxComponentIterations,
   lockKey,
   nestedPackage,
   nodeInputs,
@@ -58,6 +62,7 @@ import {
   type EvaluationRecord,
   type EvaluationSummary,
   type InstalledComposite,
+  type IterationMode,
   type PrimitiveSpec,
   type ScalarType,
   type TypedValue,
@@ -66,6 +71,8 @@ import BehaviorBindingEditor from "./BehaviorBindingEditor.vue";
 import BehaviorEvidence from "./BehaviorEvidence.vue";
 import BehaviorGraph from "./BehaviorGraph.vue";
 import { focusField } from "../validationFocus";
+import { setEvaluationProfile } from "../executionProfiles";
+import { useEvidenceReference } from "../composables/useEvidenceReference";
 import ComponentPalette from "./ComponentPalette.vue";
 import { nodeColors, nodeColor } from "../graphPresentation";
 import TypedValueEditor from "./TypedValueEditor.vue";
@@ -163,6 +170,42 @@ function upgradeStructured() {
   draft.value.schemaVersion = 3;
   notice.value =
     "Schema 3 enabled. Embed an exact data contract to use its record and collection types.";
+}
+const selectedIterationModes = computed(() => iterationModes(
+  selectedNode.value ? nestedPackage(selectedNode.value, dependencies.value) : undefined,
+));
+function changeIteration(event: Event) {
+  const node = selectedNode.value;
+  if (!node || readonly.value || busy.value) return;
+  try {
+    configureNodeIteration(draft.value.behavior, node, dependencies.value,
+      (event.target as HTMLSelectElement).value as "once" | IterationMode,
+      node.iteration?.maxIterations || 16);
+    if (node.iteration) draft.value.schemaVersion = 3;
+    error.value = "";
+  } catch (problem) { error.value = (problem as Error).message; }
+}
+function changeIterationLimit(event: Event) {
+  const node = selectedNode.value;
+  if (!node?.iteration || readonly.value || busy.value) return;
+  try {
+    configureNodeIteration(draft.value.behavior, node, dependencies.value,
+      node.iteration.mode || "until", Number((event.target as HTMLInputElement).value));
+    error.value = "";
+  } catch (problem) {
+    (event.target as HTMLInputElement).value = String(node.iteration.maxIterations);
+    error.value = (problem as Error).message;
+  }
+}
+function changeProfile(event: Event) {
+  if (readonly.value || busy.value) return;
+  setEvaluationProfile(draft.value, (event.target as HTMLSelectElement).value);
+  if (draft.value.evaluationProfile) draft.value.schemaVersion = 3;
+}
+function changeIterationTrace(event: Event) {
+  if (readonly.value || busy.value || !selectedNode.value?.iteration) return;
+  if ((event.target as HTMLSelectElement).value === "summary") selectedNode.value.iteration.trace = "summary";
+  else delete selectedNode.value.iteration.trace;
 }
 function embedDataContract() {
   const l = dataCatalog.value.find(
@@ -418,6 +461,8 @@ async function initialize() {
       Promise.all([
         api<ComponentBundle[]>("/components/composite-examples"),
         api<ComponentBundle[]>("/components/structured-examples"),
+        api<ComponentBundle[]>("/components/analysis-examples"),
+        api<ComponentBundle[]>("/components/collection-scheduling-examples"),
       ]).then((values) => values.flat()),
       refreshCatalog(),
       api<EvaluationSummary[]>("/components/evaluations"),
@@ -724,6 +769,7 @@ function focusIssue(issue: ValidationIssue) {
   )
     tab.value = "interface";
   else if (issue.path.includes("tests")) tab.value = "evaluate";
+  else if (embedded) { openOwnedSource(); return; }
   else metadataOpen.value = true;
   focusField(
     document.querySelector(".behavior-workbench"),
@@ -762,6 +808,7 @@ function addPrimitive() {
     (p) => p.op === selectedPrimitive.value,
   );
   if (!spec || readonly.value) return;
+  if (["multiply", "divide", "ceil_divide"].includes(spec.op)) draft.value.schemaVersion = 3;
   const metadata =
     spec.op === "record_make" && recordChoices.value[0]
       ? { recordRef: cloneBehavior(recordChoices.value[0].ref) }
@@ -810,11 +857,6 @@ async function addNested() {
     installed.value.find((p) => lockKey(p) === selectedNested.value) ||
     dependencies.value.find((p) => lockKey(p) === selectedNested.value);
   if (!entry || readonly.value) return;
-  if (entry.package.schemaVersion === 3 && draft.value.schemaVersion !== 3) {
-    error.value =
-      "Enable structured data on this component before adding a schema 3 component.";
-    return;
-  }
   await work("dependency", async () => {
     const alreadyEmbedded = dependencies.value.find(
       (p) => lockKey(p) === lockKey(entry),
@@ -838,6 +880,7 @@ async function addNested() {
         });
     mergeDependencies(bundle.packages);
     const p = rootLock({ ...bundle, schemaVersion: 1 }).package;
+    if (p.schemaVersion === 3) draft.value.schemaVersion = 3;
     insertNode({
       id: freshNodeId("call"),
       component: cloneBehavior(bundle.root),
@@ -1133,6 +1176,7 @@ async function applyAdvanced() {
       "Advanced definition prepared and validated from its original JSON. Export or install it to keep these edits.";
   });
 }
+const evidenceReference = useEvidenceReference(record, value => value.result.traceMode === "calls");
 const autosave = useWorkspaceDraft("components", {
   draft,
   dependencies,
@@ -1148,13 +1192,20 @@ const autosave = useWorkspaceDraft("components", {
   metadataOpen,
   inspectorHidden,
   paletteHidden,
-  record,
+  record: evidenceReference.persistedRecord,
+  recordId: evidenceReference.recordId,
   recordStamp,
   testResult,
   testedStamp,
   baseline,
   installedStamp,
 });
+const { embedded, task: componentTask, views: taskViews } = useComponentTask(tab, { implement: [{ id: 'compose', label: 'Calculations' }, { id: 'interface', label: 'Calculation interface' }], verify: [{ id: 'evaluate', label: 'Inputs & tests' }, { id: 'history', label: 'Evidence history' }] }, autosave.ready, focusIssue, openOwnedSource);
+function openOwnedSource() {
+  if (embedded && !['compose', 'interface'].includes(tab.value)) tab.value = 'compose';
+  editAdvanced();
+  focusComponentSource(document.querySelector('.behavior-workbench'));
+}
 useActionFeedback("Components", busy, notice, error);
 function beforeUnload(event: BeforeUnloadEvent) {
   if (maintenanceReloading) return;
@@ -1168,7 +1219,16 @@ watch(draftStamp, () => {
 });
 onMounted(async () => {
   await autosave.ready;
-  initialize();
+  await initialize();
+  if (!record.value && evidenceReference.recordId.value) {
+    await work("history", async () => {
+      if (await evidenceReference.restore(id => api<EvaluationRecord>(`/components/evaluations/${encodeURIComponent(id)}`))) {
+        const saved = record.value!;
+        const root = rootLock(saved.bundle);
+        recordStamp.value = `${definitionStamp(root.package, saved.bundle.packages.filter(p => lockKey(p) !== lockKey(root)))}|${stableBehavior(saved.inputs || {})}`;
+      }
+    });
+  }
   window.addEventListener("beforeunload", beforeUnload);
 });
 onUnmounted(() => window.removeEventListener("beforeunload", beforeUnload));
@@ -1189,7 +1249,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
     class="behavior-workbench"
     :inert="autosave.status.value === 'loading'"
   >
-    <StudioRibbon ref="studioRibbon" workspace="components" :title="draft.name + ' · ' + currentReference" :active="tab" :structure='["interface"]' :behavior='["compose"]' :execution='["evaluate","history"]' @select="tab = $event as typeof tab">
+    <StudioRibbon :embedded="embedded" :views="taskViews" ref="studioRibbon" workspace="components" :title="draft.name + ' · ' + currentReference" :active="tab" :structure='["interface"]' :behavior='["compose"]' :execution='["evaluate","history"]' @select="tab = $event as typeof tab">
       <template #status><small>{{ pendingAdvanced ? "Unapplied JSON edits" : isInstalled ? "Installed exact version" : "Local draft" }}</small><DraftStatus :draft="autosave" /></template>
       <template #file>      <div class="workbench-actions">
         <button
@@ -1224,20 +1284,12 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
           <Save :size="14" /> Install bundle
         </button>
       </div>
-      <input
-        ref="fileInput"
-        class="hidden"
-        type="file"
-        accept=".json,application/json"
-        aria-label="Import component bundle JSON"
-        @change="importBundle"
-      />
     <details class="library-disclosure">
       <summary>Open an installed definition or example</summary>
       <div class="workbench-library">
         <div>
           <label class="field"
-            >Bundled composition<select
+            >Bundled composition<select data-readonly-action
               v-model="selectedExample"
               aria-label="Bundled component example"
               :disabled="!!busy"
@@ -1250,7 +1302,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
                 {{ rootLock(example).package.name }}
               </option>
             </select></label
-          ><button
+          ><button data-readonly-action
             class="button secondary"
             @click="loadExample"
             :disabled="!!busy || !examples.length"
@@ -1260,7 +1312,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
         </div>
         <div>
           <label class="field"
-            >Installed definitions<select
+            >Installed definitions<select data-readonly-action
               v-model="selectedLibrary"
               aria-label="Installed component definition"
               :disabled="!!busy"
@@ -1274,7 +1326,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
                 {{ entry.package.id }} @ {{ entry.package.version }}
               </option>
             </select></label
-          ><button
+          ><button data-readonly-action
             class="button secondary"
             @click="loadInstalled"
             :disabled="!!busy || !selectedLibrary"
@@ -1306,9 +1358,8 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
         </button>
       </div>
       <p class="workbench-help">
-        Record and collection ports use exact embedded type identities. Install
-        a data contract in Data, then refresh and embed it here. Scalar
-        definitions remain schema 2 until explicitly upgraded.
+        <template v-if="embedded">Define Data for this component, then use Attach owned data to reuse its record and collection types.</template>
+        <template v-else>Record and collection ports use exact embedded type identities. Install a data contract in Data, then refresh and embed it here. Scalar definitions remain schema 2 until explicitly upgraded.</template>
       </p>
       <div v-if="draft.schemaVersion === 3" class="workbench-data-picker">
         <label class="field"
@@ -1434,25 +1485,34 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
     </p>
 </template>
           <nav class="workbench-tabs" aria-label="Component workbench views">
-      <button v-show="['compose'].includes(tab)" :class="{ active: tab === 'compose' }" @click="tab = 'compose'">
+      <button data-readonly-action v-show="['compose'].includes(tab)" :class="{ active: tab === 'compose' }" @click="tab = 'compose'">
         <Layers3 :size="15" /> Composition</button
-      ><button
+      ><button data-readonly-action
         v-show="['interface'].includes(tab)" :class="{ active: tab === 'interface' }"
         @click="tab = 'interface'"
       >
         <Braces :size="15" /> Typed interface</button
-      ><button
+      ><button data-readonly-action
         v-show="['evaluate', 'history'].includes(tab)" :class="{ active: tab === 'evaluate' }"
         @click="tab = 'evaluate'"
       >
         <Play :size="15" /> Evaluate & test</button
-      ><button v-show="['evaluate', 'history'].includes(tab)" :class="{ active: tab === 'history' }" @click="tab = 'history'">
+      ><button data-readonly-action v-show="['evaluate', 'history'].includes(tab)" :class="{ active: tab === 'history' }" @click="tab = 'history'">
         <History :size="15" /> Evaluation history
         <span>{{ history.length }}</span>
       </button>
     </nav>
       <template #commands><button class="button secondary" :disabled="!!busy" @click="validateDraft">Validate composition</button></template>
+      <template #advanced><button v-if="embedded && componentTask === 'implement' && !readonly" data-readonly-action class="button quiet" :disabled="!!busy" @click="showAdvanced ? (showAdvanced = false) : openOwnedSource()">{{ showAdvanced ? 'Hide advanced JSON' : 'Advanced JSON' }}</button></template>
     </StudioRibbon>
+    <input
+      ref="fileInput"
+      class="hidden"
+      type="file"
+      accept=".json,application/json"
+      aria-label="Import component bundle JSON"
+      @change="importBundle"
+    />
     <div v-if="busy" class="workbench-progress" role="status">
       <LoaderCircle :size="14" class="spin" />{{
         busy === "evaluate"
@@ -1513,6 +1573,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
         </button>
       </div>
     </section>
+    <p v-if="embedded && tab === 'interface'" class="workbench-help owned-data-help">For record and collection types, define Data for this component, then use Attach owned data. The exact type locks stay in this component's portable document.</p>
     <template v-if="tab === 'compose' || tab === 'interface'">
       <div v-if="readonly" class="nested-breadcrumb">
         <button
@@ -1524,7 +1585,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
         >
           <ArrowLeft :size="14" /> Back one level</button
         ><span>Pinned definition · {{ viewed.id }} @ {{ viewed.version }}</span
-        ><button
+        ><button data-readonly-action
           class="button secondary"
           @click="openNestedDraft"
           :disabled="!!busy"
@@ -1671,6 +1732,25 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
                       Move later
                     </button>
                   </div>
+                  <div v-if="selectedNode.component" class="bounded-execution">
+                    <label class="field">Execution mode<select
+                      :value="selectedNode.iteration ? selectedNode.iteration.mode || 'until' : 'once'"
+                      aria-label="Calculation execution mode" @change="changeIteration">
+                      <option value="once">Once</option>
+                      <option value="until" :disabled="!selectedIterationModes.includes('until')">Repeat until done</option>
+                      <option value="fold" :disabled="!selectedIterationModes.includes('fold')">Fold collection</option>
+                    </select></label>
+                    <label v-if="selectedNode.iteration" class="field">Maximum iterations<input
+                      :value="selectedNode.iteration.maxIterations" type="number" min="1" :max="maxComponentIterations" step="1"
+                      aria-label="Maximum calculation iterations" @change="changeIterationLimit" /></label>
+                    <label v-if="selectedNode.iteration" class="field">Iteration evidence<select
+                      :value="selectedNode.iteration.trace || ''" aria-label="Calculation iteration evidence" @change="changeIterationTrace">
+                      <option value="">Inherit execution profile</option><option value="summary">Summary only</option>
+                    </select></label>
+                    <p v-if="selectedNode.iteration?.trace === 'summary'" class="workbench-help">Retain the iteration result and completion count. Inner step events are omitted; every step still counts toward the execution limits.</p>
+                    <p v-if="selectedNode.iteration" class="workbench-help">Bind the initial value and fixed inputs below. Outputs are result, completed and iterations. Check completed before treating a bounded result as final.</p>
+                    <p v-else-if="!selectedIterationModes.length" class="workbench-help">For Repeat until done, the step needs input value and outputs value and done (boolean). For Fold collection, it needs inputs value and item (record), and output value.</p>
+                  </div>
                   <h4>Required inputs · {{ selectedInputs.length }}</h4>
                   <label v-if="selectedNode.op === 'record_make'" class="field"
                     >Constructed record type<select
@@ -1755,7 +1835,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
                     >{{ selectedNode.component.packageId }} @
                     {{ selectedNode.component.version }}</code
                   ><small>SHA-256 {{ selectedNode.component.digest }}</small
-                  ><button
+                  ><button data-readonly-action
                     class="button secondary"
                     @click="inspectNode(selectedNode.id)"
                   >
@@ -1815,7 +1895,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
                 <summary>
                   {{ usedDependencies.length }} pinned dependency definitions
                 </summary>
-                <button
+                <button data-readonly-action
                   v-for="lock in usedDependencies"
                   :key="lockKey(lock)"
                   @click="
@@ -1829,6 +1909,14 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
                   ><ArrowRight :size="13" />
                 </button>
               </details>
+            </section>
+            <section v-if="!readonly" class="workbench-panel execution-profile-settings">
+              <h3>Execution limits</h3>
+              <label class="field">Execution profile<select :value="draft.evaluationProfile || ''"
+                :disabled="!!busy" aria-label="Calculation execution profile" @change="changeProfile">
+                <option value="">Standard</option><option value="collections">Collection processing</option>
+              </select></label>
+              <p class="workbench-help">Collection processing supports larger bounded calculations and records component calls and iteration summaries. Primitive operations still count toward the limits.</p>
             </section>
           </aside>
         </div>
@@ -1921,8 +2009,8 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
           reports each mismatch.
         </p>
       </div>
-      <div v-if="!readonly" class="workbench-advanced">
-        <button
+      <div v-if="!readonly && (!embedded || showAdvanced)" class="workbench-advanced">
+        <button v-if="!embedded"
           class="button quiet"
           @click="showAdvanced ? (showAdvanced = false) : editAdvanced()"
         >
@@ -2123,7 +2211,7 @@ watchInspection([() => inspectionProps.inspectionRequest, () => busy.value], asy
           and trace. Opening evidence leaves the current draft unchanged.
         </p>
         <div class="evaluation-history">
-          <button
+          <button data-readonly-action
             v-for="entry in history"
             :key="entry.id"
             :class="{ selected: record?.id === entry.id }"

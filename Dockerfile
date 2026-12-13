@@ -3,6 +3,7 @@ WORKDIR /src/web
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
+COPY examples/component-designs/ /src/examples/component-designs/
 RUN npm run build
 
 FROM golang:1.25-bookworm AS backend

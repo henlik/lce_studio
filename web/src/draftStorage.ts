@@ -1,4 +1,5 @@
 // IndexedDB transactions fence autosave across tabs during backup/reset/restore.
+import { authenticatedUserID, subscribeAuth, type AuthUser } from './auth.ts';
 export interface DraftRecord { key: string; revision: number; updated: string; data: string; label?: string }
 export interface BrowserBackup { drafts: DraftRecord[]; preferences: Record<string, string> }
 export interface StudioBackup { format: string; id: string; createdAt: string; epoch: string; database: string; databaseHash: string; browser: BrowserBackup; digest: string }
@@ -8,6 +9,45 @@ let database: Promise<IDBDatabase> | undefined;
 export let draftsPaused = false;
 export let maintenanceReloading = false;
 const writes = new Set<Promise<unknown>>();
+let currentOwner = authenticatedUserID();
+subscribeAuth(() => {
+  const next = authenticatedUserID();
+  if (next !== currentOwner) { currentOwner = next; draftsPaused = false; maintenanceReloading = false; }
+});
+export function namespaceDraftKey(key: string, owner = authenticatedUserID()): string {
+  if (!owner) throw new Error('Sign in before opening saved drafts.');
+  const prefix = `user:${owner}:`;
+  if (key.startsWith('user:')) {
+    if (!key.startsWith(prefix)) throw new Error('This draft belongs to another account. Sign in again before saving.');
+    return key;
+  }
+  return prefix + key;
+}
+// Existing unauthenticated drafts are claimed once by an administrator. A
+// generation change fences older application tabs; the originals stay intact.
+export async function initializeUserDrafts(user: AuthUser): Promise<void> {
+  if (user.id !== authenticatedUserID()) throw new Error('The signed-in account changed.');
+  if (user.role !== 'admin') return;
+  const connection = await db();
+  await new Promise<void>((resolve,reject) => {
+    const tx = connection.transaction(['drafts','meta'],'readwrite'), drafts = tx.objectStore('drafts'), meta = tx.objectStore('meta');
+    const claim = meta.get('auth-legacy-owner'), rows = drafts.getAll(), state = meta.get('control');
+    let ready = 0;
+    const migrate = () => {
+      if (++ready !== 3 || claim.result || user.id !== authenticatedUserID()) return;
+      const legacy = (rows.result as DraftRecord[]).filter(r => !r.key.startsWith('user:'));
+      for (const row of legacy) {
+        const key = namespaceDraftKey(row.key,user.id);
+        if (!(rows.result as DraftRecord[]).some(r => r.key === key)) drafts.put({...row,key});
+      }
+      meta.put({key:'auth-legacy-owner',userID:user.id});
+      if (legacy.length) meta.put({...control(state.result),generation:crypto.randomUUID()});
+    };
+    claim.onsuccess = rows.onsuccess = state.onsuccess = migrate;
+    tx.oncomplete = () => resolve();
+    tx.onabort = tx.onerror = () => reject(new Error('Could not prepare private workspace drafts. Retry before editing.'));
+  });
+}
 export function pauseDrafts() { draftsPaused = true; }
 export function resumeDrafts() { draftsPaused = false; }
 export async function drainDraftWrites() { await Promise.allSettled([...writes]); }
@@ -25,6 +65,7 @@ function db() {
 }
 function control(value?: Control): Control { return value || {key: 'control', generation: 'initial'}; }
 export async function readDraftState(key: string): Promise<{record?: DraftRecord; generation: string}> {
+  key = namespaceDraftKey(key);
   const connection = await db();
   return new Promise((resolve,reject) => {
     const tx = connection.transaction(['drafts','meta'], 'readonly');
@@ -35,9 +76,11 @@ export async function readDraftState(key: string): Promise<{record?: DraftRecord
 }
 export async function readDraft(key: string) { return (await readDraftState(key)).record; }
 export function commitDraft(key: string, revision: number, data: string, archive = false, generation = 'initial'): Promise<DraftRecord> {
+  key = namespaceDraftKey(key);
   const operation = (async () => {
     if (draftsPaused) throw new Error('Studio maintenance is in progress.');
     const connection = await db();
+    namespaceDraftKey(key); // An old asynchronous writer cannot save after logout.
     return new Promise<DraftRecord>((resolve,reject) => {
       const tx = connection.transaction(['drafts','meta'], 'readwrite'), store = tx.objectStore('drafts');
       let error = '';
@@ -62,6 +105,7 @@ export function commitDraft(key: string, revision: number, data: string, archive
   return operation;
 }
 export async function draftBackups(key: string): Promise<DraftRecord[]> {
+  key = namespaceDraftKey(key);
   const connection = await db();
   return new Promise((resolve,reject) => {
     const tx = connection.transaction('drafts', 'readonly'), req = tx.objectStore('drafts').getAll();
@@ -78,6 +122,9 @@ export async function pendingMaintenance(): Promise<MaintenanceLock | undefined>
   });
 }
 export async function lockBrowser(epoch: string, live: {key: string; data: string}[]): Promise<{lock: MaintenanceLock; browser: BrowserBackup}> {
+  const prefix = `user:${authenticatedUserID()}:`;
+  if (!authenticatedUserID()) throw new Error('Sign in before backing up drafts.');
+  for (const row of live) namespaceDraftKey(row.key);
   const preferences: Record<string,string> = {};
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (k.startsWith('studio.ribbon.')) preferences[k] = localStorage.getItem(k)!; }
   const connection = await db();
@@ -91,7 +138,7 @@ export async function lockBrowser(epoch: string, live: {key: string; data: strin
       meta.put({...state, lock});
     };
     tx.oncomplete = () => {
-      const drafts: DraftRecord[] = rows.result;
+      const drafts: DraftRecord[] = (rows.result as DraftRecord[]).filter(row => row.key.startsWith(prefix));
       // Unsaved buffers in THIS tab are part of the backup, including conflict
       // recovery. Preserve the stored version as a checkpoint if it differs.
       for (const current of live) {
@@ -115,6 +162,8 @@ export async function updateMaintenance(lock: MaintenanceLock | undefined, token
   });
 }
 export async function finishBrowser(lock: MaintenanceLock, browser?: BrowserBackup) {
+  const owner = authenticatedUserID();
+  if (!owner) throw new Error('Sign in before completing browser recovery.');
   const connection = await db();
   await new Promise<void>((resolve,reject) => {
     const tx = connection.transaction(['drafts','meta'],'readwrite'), meta = tx.objectStore('meta'), req = meta.get('control');
@@ -122,9 +171,19 @@ export async function finishBrowser(lock: MaintenanceLock, browser?: BrowserBack
       const state = control(req.result);
       if (state.lock?.token !== lock.token) { tx.abort(); return; }
       if (state.lock.applied) return;
-      const store = tx.objectStore('drafts'); store.clear();
-      for (const row of browser?.drafts || []) store.put(JSON.parse(JSON.stringify(row)));
-      meta.put(JSON.parse(JSON.stringify({...state, generation: crypto.randomUUID(), lock: {...lock, applied: true}})));
+      const store = tx.objectStore('drafts'), rows = store.getAll();
+      rows.onsuccess = () => {
+        if (owner !== authenticatedUserID()) { tx.abort(); return; }
+        // Only this account's browser drafts were backed up. Other accounts'
+        // local work must survive this account's browser reset or restoration.
+        for (const row of rows.result as DraftRecord[]) if (row.key.startsWith(`user:${owner}:`)) store.delete(row.key);
+        for (const row of browser?.drafts || []) {
+          const scoped = /^user:[^:]+:(.*)$/.exec(row.key);
+          const original = scoped ? scoped[1] : row.key;
+          store.put(JSON.parse(JSON.stringify({...row,key:`user:${owner}:${original}`})));
+        }
+        meta.put(JSON.parse(JSON.stringify({...state, generation: crypto.randomUUID(), lock: {...lock, applied: true}})));
+      };
     };
     tx.oncomplete = () => resolve(); tx.onabort = tx.onerror = () => reject(new Error('Server operation completed; browser recovery is still pending. Retry recovery.'));
   });

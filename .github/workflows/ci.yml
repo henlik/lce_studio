@@ -4,6 +4,10 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  STUDIO_TEST_USERNAME: acceptance-admin
+  STUDIO_TEST_PASSWORD: acceptance-password-for-isolated-ci
+  STUDIO_SETUP_TOKEN: isolated-ci-setup-token-never-use-in-production
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -63,6 +67,7 @@ jobs:
           node scripts/acceptance-inspection.mjs
           node scripts/acceptance-system.mjs
           node scripts/acceptance-configuration.mjs
+          node scripts/acceptance-component-designs.mjs
 
   browser:
     runs-on: ubuntu-24.04
@@ -106,7 +111,18 @@ jobs:
             if curl -fsS http://127.0.0.1:8080/api/health; then break; fi
             sleep 1
           done
+          node web/tests/browser-authentication.mjs
           node web/tests/browser-configuration.mjs
+          node web/tests/browser-component-workspace.mjs
+          node web/tests/browser-hospital-reception.mjs
+          node web/tests/browser-component-flow.mjs
+          node web/tests/browser-component-flow-authoring.mjs
+          node web/tests/browser-component-views.mjs
+          node web/tests/browser-component-journey.mjs
+          node web/tests/browser-component-home.mjs
+          node web/tests/browser-component-outline.mjs
+          node web/tests/browser-component-management.mjs
+          node web/tests/browser-component-wiring-layout.mjs
           node web/tests/browser-maintenance.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -143,6 +159,7 @@ jobs:
           node scripts/acceptance-inspection.mjs
           node scripts/acceptance-system.mjs
           node scripts/acceptance-configuration.mjs
+          node scripts/acceptance-component-designs.mjs
       - if: failure()
         run: docker compose logs
       - if: always()

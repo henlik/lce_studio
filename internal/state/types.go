@@ -12,12 +12,31 @@ import (
 
 const (
 	Version        = "0.6.0"
+	ProfileVersion = "0.7.0"
 	MaxOperations  = 4096
 	MaxInvocations = 4096
 	MaxReceipts    = 64
 	MaxEffects     = 128
 	MaxResultBytes = 2 << 20
 )
+
+type EvaluationLimits struct {
+	Operations, Invocations, ResultBytes int
+}
+
+func LimitsForProfile(profile string) EvaluationLimits {
+	if profile == "collections" {
+		return EvaluationLimits{Operations: 1048576, Invocations: 262144, ResultBytes: 16 << 20}
+	}
+	return EvaluationLimits{Operations: MaxOperations, Invocations: MaxInvocations, ResultBytes: MaxResultBytes}
+}
+
+func versionForProfile(profile string) string {
+	if profile == "collections" {
+		return ProfileVersion
+	}
+	return Version
+}
 
 var ErrLimit = errors.New("state execution limit exceeded")
 

@@ -179,7 +179,13 @@ CREATE INDEX IF NOT EXISTS workflow_runs_created ON workflow_runs(created_at DES
 	if err := initializeSystems(ctx, tx); err != nil {
 		return err
 	}
+	if err := initializeExperiments(ctx, tx); err != nil {
+		return err
+	}
 	if err := initializeMaintenance(ctx, tx); err != nil {
+		return err
+	}
+	if err := initializeAuth(ctx, tx); err != nil {
 		return err
 	}
 	return tx.Commit()

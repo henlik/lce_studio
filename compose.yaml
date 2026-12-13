@@ -3,6 +3,8 @@ services:
     build: .
     environment:
       DATABASE_URL: postgres://studio:studio_dev_only@postgres:5432/studio?sslmode=disable
+      STUDIO_SETUP_TOKEN: ${STUDIO_SETUP_TOKEN:-}
+      STUDIO_SECURE_COOKIES: ${STUDIO_SECURE_COOKIES:-false}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

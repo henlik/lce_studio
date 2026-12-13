@@ -12,20 +12,20 @@ const crumbs = computed(() => props.path.split('/').filter(Boolean).map((name,i,
 <template>
   <section class="workflow-stages" aria-label="Workflow stages">
     <nav class="stage-crumbs" aria-label="Composition breadcrumb">
-      <button :aria-current="!path ? 'page' : undefined" @click="emit('update:path','')">{{ workflow.name || 'Workflow' }}</button>
-      <template v-for="crumb in crumbs" :key="crumb.path"><span>›</span><button @click="emit('update:path',crumb.path)">{{ crumb.name }}</button></template>
+      <button data-readonly-action :aria-current="!path ? 'page' : undefined" @click="emit('update:path','')">{{ workflow.name || 'Workflow' }}</button>
+      <template v-for="crumb in crumbs" :key="crumb.path"><span>›</span><button data-readonly-action @click="emit('update:path',crumb.path)">{{ crumb.name }}</button></template>
     </nav>
     <div class="stage-strip">
-      <button v-for="group in groups" :key="group.path" :class="[{selected: path === group.path || (!!group.path && path.startsWith(group.path + '/'))}, visits ? stageProgress(group.nodes,visits,cursor || 0).replace(' ','-') : '']" :aria-pressed="path === group.path || (!!group.path && path.startsWith(group.path + '/'))" @click="emit('update:path',group.path)">
+      <button data-readonly-action v-for="group in groups" :key="group.path" :class="[{selected: path === group.path || (!!group.path && path.startsWith(group.path + '/'))}, visits ? stageProgress(group.nodes,visits,cursor || 0).replace(' ','-') : '']" :aria-pressed="path === group.path || (!!group.path && path.startsWith(group.path + '/'))" @click="emit('update:path',group.path)">
         <strong>{{ group.name }}</strong><small>{{ group.nodes.length }} steps <template v-if="visits">· {{ stageProgress(group.nodes,visits,cursor || 0) }}</template></small>
       </button>
     </div>
     <div v-if="path" class="stage-detail">
       <p><strong>{{ path }}</strong> · {{ boundary.ids.length }} steps. Presentation boundary; execution follows the explicit routes.</p>
-      <button v-for="child in children" :key="child.path" @click="emit('update:path',child.path)">Open {{ child.name }} →</button>
+      <button data-readonly-action v-for="child in children" :key="child.path" @click="emit('update:path',child.path)">Open {{ child.name }} →</button>
       <details><summary>Boundary routes and interrupts</summary>
         <p v-if="!boundary.incoming.length && !boundary.outgoing.length">No routes cross this boundary.</p>
-        <button v-for="r in [...boundary.incoming,...boundary.outgoing]" :key="r.id" @click="emit('select',boundary.ids.includes(r.from) ? r.to : r.from)">{{ r.from }} → {{ r.to }} · {{ r.label }}</button>
+        <button data-readonly-action v-for="r in [...boundary.incoming,...boundary.outgoing]" :key="r.id" @click="emit('select',boundary.ids.includes(r.from) ? r.to : r.from)">{{ r.from }} → {{ r.to }} · {{ r.label }}</button>
         <p v-for="s in boundary.signals" :key="s.name">Interrupt {{ s.name }} → {{ s.target }}</p>
       </details>
     </div>

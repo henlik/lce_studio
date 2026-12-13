@@ -160,7 +160,7 @@ func TestM1BindingsCorrelationAndPortableEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(run.PlanHash) != 64 || len(run.ReportHash) != 64 || run.Report.EngineVersion != "system-scenario-4" || run.Report.ClaimsEvaluated {
+	if len(run.PlanHash) != 64 || len(run.ReportHash) != 64 || run.Report.EngineVersion != "system-scenario-5" || run.Report.ClaimsEvaluated {
 		t.Fatal("provenance", run)
 	}
 	if _, err = s.db.ExecContext(ctx, "DELETE FROM component_definitions; DELETE FROM workflow_packages; DELETE FROM delivery_models; DELETE FROM state_machines; DELETE FROM component_packages; DELETE FROM data_contracts"); err != nil {

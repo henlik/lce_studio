@@ -40,7 +40,7 @@ const step = computed(() => props.record.result.steps[selected.value]),
             >{{ record.result.status }} ·
             {{ record.result.outcome || record.result.currentNode }}</small
           ></strong
-        ><button
+        ><button data-readonly-action
           class="button secondary"
           :disabled="disabled"
           @click="emit('load-snapshot')"
@@ -132,7 +132,7 @@ const step = computed(() => props.record.result.steps[selected.value]),
       <h3>Automatic execution trace</h3>
       <div class="wf-trace-layout">
         <div class="wf-trace-list">
-          <button
+          <button data-readonly-action
             v-for="(s, i) in record.result.steps"
             :key="i"
             :class="{ active: selected === i }"
@@ -169,7 +169,7 @@ const step = computed(() => props.record.result.steps[selected.value]),
               {{ evaluation.invocations }} invocations
             </p>
             <label class="field"
-              >Trace event<select v-model="trace">
+              >Trace event<select data-readonly-action v-model="trace">
                 <option v-for="(e, i) in evaluation.events" :key="i" :value="i">
                   {{ e.sequence }} · {{ e.kind }} · {{ e.path }}
                   {{ e.op || "" }}

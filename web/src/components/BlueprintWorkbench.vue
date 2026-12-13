@@ -26,7 +26,7 @@ function clearFilters(){query.value='';status.value='all';planeFilter.value='all
 <template>
 <section class="blueprint-workbench" aria-label="Product blueprint">
   <header class="blueprint-intro">
-    <div><span class="eyebrow">LCE STUDIO · IMPLEMENTATION BLUEPRINT</span><h2>From engineering intent to verified operation</h2><p>Engineering defines and authorizes. Runtime observes and adapts within that authority. Shared foundations support both planes.</p></div>
+    <div><span class="eyebrow">SDL STUDIO · IMPLEMENTATION BLUEPRINT</span><h2>From engineering intent to verified operation</h2><p>Engineering defines and authorizes. Runtime observes and adapts within that authority. Shared foundations support both planes.</p></div>
     <div class="status-counts" aria-label="Capability counts"><span v-for="(count,key) in counts" :key="key" :class="key"><component :is="statusIcons[key]" :size="15"/>{{count}} {{statusLabels[key]}}</span></div>
   </header>
   <section class="scope-note" aria-label="Roadmap implementation progress"><strong>Implementation: {{roadmapProgress.total}}% · roadmap v1</strong><progress :value="roadmapProgress.total" max="100" style="display:block;width:100%;margin:10px 0" :aria-label="`Roadmap implementation ${roadmapProgress.total}%`"/><p>{{progressMethod}}</p><p v-for="entry in progressHistory" :key="entry.reason">{{entry.date}} · {{entry.percentage}}% — {{entry.reason}}</p></section>

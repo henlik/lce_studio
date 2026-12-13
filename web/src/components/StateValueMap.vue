@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { valueText, type TypedValue } from "../behaviorTypes";
+import RecordCollectionTable from "./RecordCollectionTable.vue";
 defineProps<{ values: Record<string, TypedValue>; empty?: string }>();
 </script>
 <template>
@@ -12,7 +13,7 @@ defineProps<{ values: Record<string, TypedValue>; empty?: string }>();
           }}{{ value.recordRef ? `<${value.recordRef.record}>` : "" }}</small
         >
       </dt>
-      <dd>{{ valueText(value) }}</dd>
+      <dd><RecordCollectionTable v-if="value.type === 'collection'" :value="value" :label="String(name)"/><template v-else>{{ valueText(value) }}</template></dd>
     </div>
     <p v-if="!Object.keys(values).length">{{ empty || "No values" }}</p>
   </dl>

@@ -2,7 +2,7 @@
 
 Use **Backup & reset** in the top bar, from any workspace. These operations apply
 to the **entire configured studio database**, not only the open project.
-They are available in the studio's existing local, single-user operating mode.
+They require an authenticated **Admin** account. Engineers and Viewers cannot read backup contents or perform maintenance.
 
 ## Create a backup without resetting
 
@@ -51,13 +51,13 @@ studio and its safety backup remain intact.
 | Area | Included |
 | --- | --- |
 | PostgreSQL application data | Projects, simulation runs, component packages and evaluations, data contracts and validations, state machines and runs, delivery models and runs, workflow packages and runs, system designs, component definitions, system executions, replays, evidence, configuration packages |
-| This browser | IndexedDB workspace drafts, saved recovery checkpoints, current mounted workspace buffers in this tab, configuration files and testbenches, ribbon preferences |
+| This browser account | Account-scoped IndexedDB workspace drafts, saved recovery checkpoints, current mounted workspace buffers in this tab, configuration files and testbenches, ribbon preferences |
 | Recovery metadata | Format version, creation time, immutable backup ID, database hash and complete-backup checksum |
 
 Application binaries/source, Git repositories, environment variables, credentials,
 external infrastructure, unrelated database tables, browser cookies and other
 origins are outside this operation. Built-in examples are code assets and stay.
-Other browsers' local drafts and other tabs' unsaved buffers are not included.
+Other accounts' browser drafts, other browsers' local drafts and other tabs' unsaved buffers are not included. Reset/restore preserves other accounts' local drafts and the current server accounts, password hashes and sessions.
 Backups contain studio data, including any sensitive content authored in it; they
 are JSON files, not encrypted or signed release artifacts.
 
@@ -89,8 +89,10 @@ jobs before maintenance; they are outside browser stale-session protection.
 ## API
 
 All routes are under `/api/studio`. POST bodies use `application/json`; the
-existing same-origin write protection applies. These are local administrative
-operations, not a multi-user authorization boundary.
+existing same-origin write protection applies. Backup contents and maintenance
+actions require the Admin role; unsafe requests require CSRF protection. The
+status route is available to every authenticated role for request fencing.
+Authentication tables are outside the application reset/restore allowlist.
 
 | Method / route | Request / result |
 | --- | --- |

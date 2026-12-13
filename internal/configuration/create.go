@@ -118,7 +118,11 @@ func ExtractPrimitive(r EditRequest) (OrganizedProject, error) {
 	}
 	node := pkg.Behavior.Nodes[index]
 	scalar := false
-	for _, spec := range model.PrimitiveSpecs() {
+	specs := model.PrimitiveSpecs()
+	if pkg.SchemaVersion == 3 {
+		specs = model.StructuredPrimitiveSpecs()
+	}
+	for _, spec := range specs {
 		scalar = scalar || node.Op == spec.Op
 	}
 	if node.Component != nil || !scalar {
@@ -207,7 +211,11 @@ func primitiveInterface(c Compilation, a Artifact, selected string) (map[string]
 		if node.Component != nil {
 			for _, lock := range bundle.Packages {
 				if lock.Package.ID == node.Component.PackageID && lock.Package.Version == node.Component.Version && lock.Digest == node.Component.Digest {
-					for _, p := range lock.Package.Behavior.Outputs {
+					_, ports, issues := model.IterationInterface(node, *lock.Package.Behavior)
+					if len(issues) != 0 {
+						return nil, model.BehaviorValueType{}, fmt.Errorf("invalid iteration interface: %s", issues[0].Message)
+					}
+					for _, p := range ports {
 						outputs[p.Name] = model.PortBehaviorType(p)
 					}
 				}

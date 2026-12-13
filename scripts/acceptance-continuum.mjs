@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { authenticatedFetch as fetch } from './auth-client.mjs';
 // Independent reference cases for the real v0.2 HTTP API. Run against a
 // disposable PostgreSQL database: projects are removed, run evidence is retained.
 import assert from 'node:assert/strict';

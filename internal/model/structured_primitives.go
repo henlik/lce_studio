@@ -10,6 +10,9 @@ func StructuredPrimitiveSpecs() []PrimitiveSpec {
 	specs[7].Description = "Eagerly selects one of two computed values of exactly the same nominal type."
 	port := func(name, kind string) BehaviorPort { return BehaviorPort{Name: name, Type: kind} }
 	specs = append(specs,
+		PrimitiveSpec{Op: "multiply", Name: "Multiply", Description: "Multiplies two exact integers; results outside the browser-safe integer range fail.", Inputs: []BehaviorPort{port("left", "integer"), port("right", "integer")}, Outputs: []BehaviorPort{port("result", "integer")}},
+		PrimitiveSpec{Op: "divide", Name: "Integer divide", Description: "Divides two integers, truncating the quotient toward zero; a zero divisor fails.", Inputs: []BehaviorPort{port("left", "integer"), port("right", "integer")}, Outputs: []BehaviorPort{port("result", "integer")}},
+		PrimitiveSpec{Op: "ceil_divide", Name: "Ceiling divide", Description: "Returns the mathematical ceiling of the exact integer quotient; a zero divisor fails.", Inputs: []BehaviorPort{port("left", "integer"), port("right", "integer")}, Outputs: []BehaviorPort{port("result", "integer")}},
 		PrimitiveSpec{Op: "record_make", Name: "Make record", Description: "Constructs the exact referenced record from every declared scalar field.", Inputs: []BehaviorPort{}, Outputs: []BehaviorPort{port("result", "record")}},
 		PrimitiveSpec{Op: "record_get", Name: "Record field", Description: "Reads the selected declared scalar field from an exact typed record.", Inputs: []BehaviorPort{port("value", "record")}, Outputs: []BehaviorPort{port("result", "T")}},
 		PrimitiveSpec{Op: "collection_count", Name: "Collection count", Description: "Returns the number of records in the ordered collection.", Inputs: []BehaviorPort{port("values", "collection")}, Outputs: []BehaviorPort{port("result", "integer")}},
@@ -73,6 +76,16 @@ func StructuredPrimitiveOutputType(node BehaviorNode, inputs map[string]Behavior
 		return nil
 	}
 	switch node.Op {
+	case "multiply", "divide", "ceil_divide":
+		if err := require("left", "right"); err != nil {
+			return invalid(err.Error())
+		}
+		for _, name := range []string{"left", "right"} {
+			if inputs[name].Type != "integer" || inputs[name].RecordRef != nil {
+				return invalid("input " + name + " must be integer")
+			}
+		}
+		return BehaviorValueType{Type: "integer"}, nil
 	case "record_make":
 		record, err := ResolveDataRecord(*node.RecordRef, locks)
 		if err != nil {

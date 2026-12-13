@@ -1,0 +1,538 @@
+{
+  "status": "witness_complete",
+  "exit_code": null,
+  "complete": false,
+  "simulation_used": true,
+  "reason": "Finite diagnostic prefix completed without a miss; this is not a lifetime feasibility proof.",
+  "request": {
+    "algorithm": "RM",
+    "cores": 1,
+    "heuristic": "FF",
+    "sort_order": "DU"
+  },
+  "assignments": {
+    "T1": 1,
+    "T2": 1,
+    "T3": 1,
+    "T4": 1,
+    "T5": 1
+  },
+  "cores": [
+    {
+      "core_id": 1,
+      "tasks": [
+        {
+          "task_id": "T1",
+          "order": 1,
+          "offset": 0,
+          "wcet": 2,
+          "deadline": 23,
+          "period": 23
+        },
+        {
+          "task_id": "T2",
+          "order": 2,
+          "offset": 0,
+          "wcet": 1,
+          "deadline": 6,
+          "period": 6
+        },
+        {
+          "task_id": "T3",
+          "order": 3,
+          "offset": 0,
+          "wcet": 1,
+          "deadline": 10,
+          "period": 10
+        },
+        {
+          "task_id": "T4",
+          "order": 4,
+          "offset": 0,
+          "wcet": 6,
+          "deadline": 19,
+          "period": 19
+        },
+        {
+          "task_id": "T5",
+          "order": 5,
+          "offset": 0,
+          "wcet": 3,
+          "deadline": 22,
+          "period": 22
+        }
+      ],
+      "analysis": {
+        "status": "inconclusive",
+        "method": "diagnostic",
+        "reason": "Analytical shortcuts intentionally bypassed for a finite witness.",
+        "utilization": "116201/144210",
+        "responses": [],
+        "iterations": 0,
+        "complete": false
+      },
+      "interval": {
+        "start": 0,
+        "end": 30,
+        "origin": 0,
+        "method": "bounded_diagnostic",
+        "source": "User-selected finite horizon; not a feasibility theorem"
+      },
+      "requires_simulation": true
+    }
+  ],
+  "first_miss": null,
+  "segments": [
+    {
+      "kind": "execution",
+      "start": 0,
+      "end": 1,
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 6
+    },
+    {
+      "kind": "execution",
+      "start": 1,
+      "end": 2,
+      "core_id": 1,
+      "task_id": "T3",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 10
+    },
+    {
+      "kind": "execution",
+      "start": 2,
+      "end": 6,
+      "core_id": 1,
+      "task_id": "T4",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 19
+    },
+    {
+      "kind": "execution",
+      "start": 6,
+      "end": 7,
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 2,
+      "release_time": 6,
+      "absolute_deadline": 12
+    },
+    {
+      "kind": "execution",
+      "start": 7,
+      "end": 9,
+      "core_id": 1,
+      "task_id": "T4",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 19
+    },
+    {
+      "kind": "execution",
+      "start": 9,
+      "end": 10,
+      "core_id": 1,
+      "task_id": "T5",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 22
+    },
+    {
+      "kind": "execution",
+      "start": 10,
+      "end": 11,
+      "core_id": 1,
+      "task_id": "T3",
+      "job_number": 2,
+      "release_time": 10,
+      "absolute_deadline": 20
+    },
+    {
+      "kind": "execution",
+      "start": 11,
+      "end": 12,
+      "core_id": 1,
+      "task_id": "T5",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 22
+    },
+    {
+      "kind": "execution",
+      "start": 12,
+      "end": 13,
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 3,
+      "release_time": 12,
+      "absolute_deadline": 18
+    },
+    {
+      "kind": "execution",
+      "start": 13,
+      "end": 14,
+      "core_id": 1,
+      "task_id": "T5",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 22
+    },
+    {
+      "kind": "execution",
+      "start": 14,
+      "end": 16,
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 1,
+      "release_time": 0,
+      "absolute_deadline": 23
+    },
+    {
+      "kind": "idle",
+      "start": 16,
+      "end": 18,
+      "core_id": 1,
+      "task_id": null,
+      "job_number": null
+    },
+    {
+      "kind": "execution",
+      "start": 18,
+      "end": 19,
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 4,
+      "release_time": 18,
+      "absolute_deadline": 24
+    },
+    {
+      "kind": "execution",
+      "start": 19,
+      "end": 20,
+      "core_id": 1,
+      "task_id": "T4",
+      "job_number": 2,
+      "release_time": 19,
+      "absolute_deadline": 38
+    },
+    {
+      "kind": "execution",
+      "start": 20,
+      "end": 21,
+      "core_id": 1,
+      "task_id": "T3",
+      "job_number": 3,
+      "release_time": 20,
+      "absolute_deadline": 30
+    },
+    {
+      "kind": "execution",
+      "start": 21,
+      "end": 24,
+      "core_id": 1,
+      "task_id": "T4",
+      "job_number": 2,
+      "release_time": 19,
+      "absolute_deadline": 38
+    },
+    {
+      "kind": "execution",
+      "start": 24,
+      "end": 25,
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 5,
+      "release_time": 24,
+      "absolute_deadline": 30
+    },
+    {
+      "kind": "execution",
+      "start": 25,
+      "end": 27,
+      "core_id": 1,
+      "task_id": "T4",
+      "job_number": 2,
+      "release_time": 19,
+      "absolute_deadline": 38
+    },
+    {
+      "kind": "execution",
+      "start": 27,
+      "end": 30,
+      "core_id": 1,
+      "task_id": "T5",
+      "job_number": 2,
+      "release_time": 22,
+      "absolute_deadline": 44
+    }
+  ],
+  "markers": [
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 1,
+      "kind": "release",
+      "time": 0
+    },
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 1,
+      "kind": "deadline",
+      "time": 23
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 1,
+      "kind": "release",
+      "time": 0
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 1,
+      "kind": "deadline",
+      "time": 6
+    },
+    {
+      "core_id": 1,
+      "task_id": "T3",
+      "job_number": 1,
+      "kind": "release",
+      "time": 0
+    },
+    {
+      "core_id": 1,
+      "task_id": "T3",
+      "job_number": 1,
+      "kind": "deadline",
+      "time": 10
+    },
+    {
+      "core_id": 1,
+      "task_id": "T4",
+      "job_number": 1,
+      "kind": "release",
+      "time": 0
+    },
+    {
+      "core_id": 1,
+      "task_id": "T4",
+      "job_number": 1,
+      "kind": "deadline",
+      "time": 19
+    },
+    {
+      "core_id": 1,
+      "task_id": "T5",
+      "job_number": 1,
+      "kind": "release",
+      "time": 0
+    },
+    {
+      "core_id": 1,
+      "task_id": "T5",
+      "job_number": 1,
+      "kind": "deadline",
+      "time": 22
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 2,
+      "kind": "release",
+      "time": 6
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 2,
+      "kind": "deadline",
+      "time": 12
+    },
+    {
+      "core_id": 1,
+      "task_id": "T3",
+      "job_number": 2,
+      "kind": "release",
+      "time": 10
+    },
+    {
+      "core_id": 1,
+      "task_id": "T3",
+      "job_number": 2,
+      "kind": "deadline",
+      "time": 20
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 3,
+      "kind": "release",
+      "time": 12
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 3,
+      "kind": "deadline",
+      "time": 18
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 4,
+      "kind": "release",
+      "time": 18
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 4,
+      "kind": "deadline",
+      "time": 24
+    },
+    {
+      "core_id": 1,
+      "task_id": "T4",
+      "job_number": 2,
+      "kind": "release",
+      "time": 19
+    },
+    {
+      "core_id": 1,
+      "task_id": "T4",
+      "job_number": 2,
+      "kind": "deadline",
+      "time": 38
+    },
+    {
+      "core_id": 1,
+      "task_id": "T3",
+      "job_number": 3,
+      "kind": "release",
+      "time": 20
+    },
+    {
+      "core_id": 1,
+      "task_id": "T3",
+      "job_number": 3,
+      "kind": "deadline",
+      "time": 30
+    },
+    {
+      "core_id": 1,
+      "task_id": "T5",
+      "job_number": 2,
+      "kind": "release",
+      "time": 22
+    },
+    {
+      "core_id": 1,
+      "task_id": "T5",
+      "job_number": 2,
+      "kind": "deadline",
+      "time": 44
+    },
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 2,
+      "kind": "release",
+      "time": 23
+    },
+    {
+      "core_id": 1,
+      "task_id": "T1",
+      "job_number": 2,
+      "kind": "deadline",
+      "time": 46
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 5,
+      "kind": "release",
+      "time": 24
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 5,
+      "kind": "deadline",
+      "time": 30
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 6,
+      "kind": "release",
+      "time": 30
+    },
+    {
+      "core_id": 1,
+      "task_id": "T2",
+      "job_number": 6,
+      "kind": "deadline",
+      "time": 36
+    },
+    {
+      "core_id": 1,
+      "task_id": "T3",
+      "job_number": 4,
+      "kind": "release",
+      "time": 30
+    },
+    {
+      "core_id": 1,
+      "task_id": "T3",
+      "job_number": 4,
+      "kind": "deadline",
+      "time": 40
+    }
+  ],
+  "final_jobs": [
+    {
+      "task_id": "T1",
+      "task_order": 1,
+      "job_number": 2,
+      "core_id": 1,
+      "release_time": 23,
+      "absolute_deadline": 46,
+      "remaining_time": 2,
+      "period": 23,
+      "relative_deadline": 23
+    },
+    {
+      "task_id": "T2",
+      "task_order": 2,
+      "job_number": 6,
+      "core_id": 1,
+      "release_time": 30,
+      "absolute_deadline": 36,
+      "remaining_time": 1,
+      "period": 6,
+      "relative_deadline": 6
+    },
+    {
+      "task_id": "T3",
+      "task_order": 3,
+      "job_number": 4,
+      "core_id": 1,
+      "release_time": 30,
+      "absolute_deadline": 40,
+      "remaining_time": 1,
+      "period": 10,
+      "relative_deadline": 10
+    }
+  ],
+  "end_time": 30,
+  "event_count": 37
+}

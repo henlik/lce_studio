@@ -284,7 +284,7 @@ onMounted(load);
       </div>
       <div v-else class="catalog-layout">
         <div class="catalog-list" aria-label="Available timing profiles">
-          <button
+          <button data-readonly-action
             v-for="entry in entries"
             :key="key(entry.package)"
             class="catalog-entry"

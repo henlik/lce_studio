@@ -1,0 +1,2186 @@
+{
+  "schemaVersion": 1,
+  "root": {
+    "packageId": "sdl.analysis.two-task-response-time",
+    "version": "1.0.0",
+    "digest": "0f4c44aa782e4b4aaac72375c8244abcc6001c8f65b25a28cc5255b6dc9df646"
+  },
+  "packages": [
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.analysis.two-task-response-time",
+        "version": "1.0.0",
+        "name": "Two-task RM / DM response time analysis",
+        "description": "Analytical proof for two independent, fully preemptive periodic tasks on one processor with zero overhead: synchronous offsets 0, constrained deadlines D \u003c= T, positive integer C/D/T \u003c= 1000000. algorithm is RM or DM; priority ties favor task 1. Iterates the lower-priority response-time recurrence at most 16 times. Status is schedulable, unschedulable, unsupported or inconclusive. lowerResponse is the last recurrence bound, not a claimed exact response after a deadline crossing or budget exhaustion. Unsupported inputs and a higher-task failure use a safe placeholder recurrence; their reported lowerResponse/iterations are 0. This is separate from a finite scheduling simulation.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "c1",
+              "type": "integer"
+            },
+            {
+              "name": "d1",
+              "type": "integer"
+            },
+            {
+              "name": "t1",
+              "type": "integer"
+            },
+            {
+              "name": "o1",
+              "type": "integer"
+            },
+            {
+              "name": "c2",
+              "type": "integer"
+            },
+            {
+              "name": "d2",
+              "type": "integer"
+            },
+            {
+              "name": "t2",
+              "type": "integer"
+            },
+            {
+              "name": "o2",
+              "type": "integer"
+            },
+            {
+              "name": "algorithm",
+              "type": "string"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "supported",
+              "type": "boolean"
+            },
+            {
+              "name": "task1HigherPriority",
+              "type": "boolean"
+            },
+            {
+              "name": "higherResponse",
+              "type": "integer"
+            },
+            {
+              "name": "lowerResponse",
+              "type": "integer"
+            },
+            {
+              "name": "iterations",
+              "type": "integer"
+            },
+            {
+              "name": "analysisComplete",
+              "type": "boolean"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "task1Scope",
+              "component": {
+                "packageId": "sdl.analysis.periodic-task-scope",
+                "version": "1.0.0",
+                "digest": "e6f4d4a134fed74f0938b0eb783ef627122e21989d1fd7be96acb2b64189ae30"
+              },
+              "inputs": {
+                "c": {
+                  "input": "c1"
+                },
+                "d": {
+                  "input": "d1"
+                },
+                "o": {
+                  "input": "o1"
+                },
+                "t": {
+                  "input": "t1"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "id": "task2Scope",
+              "component": {
+                "packageId": "sdl.analysis.periodic-task-scope",
+                "version": "1.0.0",
+                "digest": "e6f4d4a134fed74f0938b0eb783ef627122e21989d1fd7be96acb2b64189ae30"
+              },
+              "inputs": {
+                "c": {
+                  "input": "c2"
+                },
+                "d": {
+                  "input": "d2"
+                },
+                "o": {
+                  "input": "o2"
+                },
+                "t": {
+                  "input": "t2"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              }
+            },
+            {
+              "id": "isRM",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "input": "algorithm"
+                },
+                "right": {
+                  "literal": {
+                    "type": "string",
+                    "string": "RM"
+                  }
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              }
+            },
+            {
+              "id": "isDM",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "input": "algorithm"
+                },
+                "right": {
+                  "literal": {
+                    "type": "string",
+                    "string": "DM"
+                  }
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              }
+            },
+            {
+              "id": "algorithmSupported",
+              "op": "or",
+              "inputs": {
+                "left": {
+                  "node": "isRM",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "isDM",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 200
+              }
+            },
+            {
+              "id": "tasksSupported",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "task1Scope",
+                  "port": "valid"
+                },
+                "right": {
+                  "node": "task2Scope",
+                  "port": "valid"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 200
+              }
+            },
+            {
+              "id": "supported",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "algorithmSupported",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "tasksSupported",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 200
+              }
+            },
+            {
+              "id": "rmTask1First",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "t1"
+                },
+                "right": {
+                  "input": "t2"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 200
+              }
+            },
+            {
+              "id": "dmTask1First",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "d1"
+                },
+                "right": {
+                  "input": "d2"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 400
+              }
+            },
+            {
+              "id": "task1First",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "isRM",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "node": "dmTask1First",
+                  "port": "result"
+                },
+                "trueValue": {
+                  "node": "rmTask1First",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 400
+              }
+            },
+            {
+              "id": "higherC",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "task1First",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "input": "c2"
+                },
+                "trueValue": {
+                  "input": "c1"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 400
+              }
+            },
+            {
+              "id": "higherD",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "task1First",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "input": "d2"
+                },
+                "trueValue": {
+                  "input": "d1"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 400
+              }
+            },
+            {
+              "id": "higherT",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "task1First",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "input": "t2"
+                },
+                "trueValue": {
+                  "input": "t1"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 600
+              }
+            },
+            {
+              "id": "lowerC",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "task1First",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "input": "c1"
+                },
+                "trueValue": {
+                  "input": "c2"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 600
+              }
+            },
+            {
+              "id": "lowerD",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "task1First",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "input": "d1"
+                },
+                "trueValue": {
+                  "input": "d2"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 600
+              }
+            },
+            {
+              "id": "higherFits",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "node": "higherC",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "higherD",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 600
+              }
+            },
+            {
+              "id": "canAnalyzeLower",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "higherFits",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 800
+              }
+            },
+            {
+              "id": "safeHigherC",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "canAnalyzeLower",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "trueValue": {
+                  "node": "higherC",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 800
+              }
+            },
+            {
+              "id": "safeHigherT",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "canAnalyzeLower",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1
+                  }
+                },
+                "trueValue": {
+                  "node": "higherT",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 800
+              }
+            },
+            {
+              "id": "safeLowerC",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "canAnalyzeLower",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "trueValue": {
+                  "node": "lowerC",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 800
+              }
+            },
+            {
+              "id": "safeLowerD",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "canAnalyzeLower",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "trueValue": {
+                  "node": "lowerD",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 1000
+              }
+            },
+            {
+              "id": "response",
+              "component": {
+                "packageId": "sdl.analysis.response-time-step",
+                "version": "1.0.0",
+                "digest": "68eeaa17e004712a9ecfc9e28e83c4ee39c3769802dadd5fce5f0e3cd593104e"
+              },
+              "inputs": {
+                "highC": {
+                  "node": "safeHigherC",
+                  "port": "result"
+                },
+                "highT": {
+                  "node": "safeHigherT",
+                  "port": "result"
+                },
+                "lowC": {
+                  "node": "safeLowerC",
+                  "port": "result"
+                },
+                "lowD": {
+                  "node": "safeLowerD",
+                  "port": "result"
+                },
+                "value": {
+                  "node": "safeLowerC",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 1000
+              },
+              "iteration": {
+                "mode": "until",
+                "maxIterations": 16
+              }
+            },
+            {
+              "id": "verdict",
+              "component": {
+                "packageId": "sdl.analysis.response-time-verdict",
+                "version": "1.0.0",
+                "digest": "8b4e9515d4b51c27766b573b86ac0b7e738fea282ef0b914fbec03067a82a90c"
+              },
+              "inputs": {
+                "completed": {
+                  "node": "response",
+                  "port": "completed"
+                },
+                "higherFits": {
+                  "node": "higherFits",
+                  "port": "result"
+                },
+                "lowD": {
+                  "node": "lowerD",
+                  "port": "result"
+                },
+                "lowerResponse": {
+                  "node": "response",
+                  "port": "result"
+                },
+                "supported": {
+                  "node": "supported",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 1000
+              }
+            },
+            {
+              "id": "reportedHigherResponse",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "trueValue": {
+                  "node": "higherC",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 1000
+              }
+            },
+            {
+              "id": "reportedLowerResponse",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "canAnalyzeLower",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "trueValue": {
+                  "node": "response",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 1200
+              }
+            },
+            {
+              "id": "reportedIterations",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "canAnalyzeLower",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "trueValue": {
+                  "node": "response",
+                  "port": "iterations"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 1200
+              }
+            },
+            {
+              "id": "reportedPriority",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "supported",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "task1First",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 1200
+              }
+            }
+          ],
+          "bindings": {
+            "analysisComplete": {
+              "node": "verdict",
+              "port": "analysisComplete"
+            },
+            "higherResponse": {
+              "node": "reportedHigherResponse",
+              "port": "result"
+            },
+            "iterations": {
+              "node": "reportedIterations",
+              "port": "result"
+            },
+            "lowerResponse": {
+              "node": "reportedLowerResponse",
+              "port": "result"
+            },
+            "status": {
+              "node": "verdict",
+              "port": "status"
+            },
+            "supported": {
+              "node": "supported",
+              "port": "result"
+            },
+            "task1HigherPriority": {
+              "node": "reportedPriority",
+              "port": "result"
+            }
+          }
+        },
+        "tests": [
+          {
+            "name": "RM baseline has a fixed point",
+            "inputs": {
+              "algorithm": {
+                "type": "string",
+                "string": "RM"
+              },
+              "c1": {
+                "type": "integer",
+                "integer": 1
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "higherResponse": {
+                "type": "integer",
+                "integer": 1
+              },
+              "iterations": {
+                "type": "integer",
+                "integer": 2
+              },
+              "lowerResponse": {
+                "type": "integer",
+                "integer": 4
+              },
+              "status": {
+                "type": "string",
+                "string": "schedulable"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "task1HigherPriority": {
+                "type": "boolean",
+                "boolean": true
+              }
+            }
+          },
+          {
+            "name": "RM overload crosses the lower deadline",
+            "inputs": {
+              "algorithm": {
+                "type": "string",
+                "string": "RM"
+              },
+              "c1": {
+                "type": "integer",
+                "integer": 2
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "higherResponse": {
+                "type": "integer",
+                "integer": 2
+              },
+              "iterations": {
+                "type": "integer",
+                "integer": 2
+              },
+              "lowerResponse": {
+                "type": "integer",
+                "integer": 7
+              },
+              "status": {
+                "type": "string",
+                "string": "unschedulable"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "task1HigherPriority": {
+                "type": "boolean",
+                "boolean": true
+              }
+            }
+          },
+          {
+            "name": "RM constrained-deadline priority failure",
+            "inputs": {
+              "algorithm": {
+                "type": "string",
+                "string": "RM"
+              },
+              "c1": {
+                "type": "integer",
+                "integer": 3
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 2
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 6
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 4
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 10
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 20
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "higherResponse": {
+                "type": "integer",
+                "integer": 3
+              },
+              "iterations": {
+                "type": "integer",
+                "integer": 1
+              },
+              "lowerResponse": {
+                "type": "integer",
+                "integer": 5
+              },
+              "status": {
+                "type": "string",
+                "string": "unschedulable"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "task1HigherPriority": {
+                "type": "boolean",
+                "boolean": true
+              }
+            }
+          },
+          {
+            "name": "DM changes priority and proves the same set",
+            "inputs": {
+              "algorithm": {
+                "type": "string",
+                "string": "DM"
+              },
+              "c1": {
+                "type": "integer",
+                "integer": 3
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 2
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 6
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 4
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 10
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 20
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "higherResponse": {
+                "type": "integer",
+                "integer": 2
+              },
+              "iterations": {
+                "type": "integer",
+                "integer": 2
+              },
+              "lowerResponse": {
+                "type": "integer",
+                "integer": 5
+              },
+              "status": {
+                "type": "string",
+                "string": "schedulable"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "task1HigherPriority": {
+                "type": "boolean",
+                "boolean": false
+              }
+            }
+          },
+          {
+            "name": "Higher-priority execution alone misses its deadline",
+            "inputs": {
+              "algorithm": {
+                "type": "string",
+                "string": "RM"
+              },
+              "c1": {
+                "type": "integer",
+                "integer": 5
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "higherResponse": {
+                "type": "integer",
+                "integer": 5
+              },
+              "iterations": {
+                "type": "integer",
+                "integer": 0
+              },
+              "lowerResponse": {
+                "type": "integer",
+                "integer": 0
+              },
+              "status": {
+                "type": "string",
+                "string": "unschedulable"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "task1HigherPriority": {
+                "type": "boolean",
+                "boolean": true
+              }
+            }
+          },
+          {
+            "name": "Iteration exhaustion stays inconclusive",
+            "inputs": {
+              "algorithm": {
+                "type": "string",
+                "string": "RM"
+              },
+              "c1": {
+                "type": "integer",
+                "integer": 19
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 20
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 20
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 1000
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 20
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 1000
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "higherResponse": {
+                "type": "integer",
+                "integer": 19
+              },
+              "iterations": {
+                "type": "integer",
+                "integer": 16
+              },
+              "lowerResponse": {
+                "type": "integer",
+                "integer": 324
+              },
+              "status": {
+                "type": "string",
+                "string": "inconclusive"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": true
+              },
+              "task1HigherPriority": {
+                "type": "boolean",
+                "boolean": true
+              }
+            }
+          },
+          {
+            "name": "Offsets outside the analytical scope",
+            "inputs": {
+              "algorithm": {
+                "type": "string",
+                "string": "RM"
+              },
+              "c1": {
+                "type": "integer",
+                "integer": 1
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 1
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "higherResponse": {
+                "type": "integer",
+                "integer": 0
+              },
+              "iterations": {
+                "type": "integer",
+                "integer": 0
+              },
+              "lowerResponse": {
+                "type": "integer",
+                "integer": 0
+              },
+              "status": {
+                "type": "string",
+                "string": "unsupported"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "task1HigherPriority": {
+                "type": "boolean",
+                "boolean": false
+              }
+            }
+          },
+          {
+            "name": "Arbitrary deadlines outside the analytical scope",
+            "inputs": {
+              "algorithm": {
+                "type": "string",
+                "string": "RM"
+              },
+              "c1": {
+                "type": "integer",
+                "integer": 1
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 5
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "higherResponse": {
+                "type": "integer",
+                "integer": 0
+              },
+              "iterations": {
+                "type": "integer",
+                "integer": 0
+              },
+              "lowerResponse": {
+                "type": "integer",
+                "integer": 0
+              },
+              "status": {
+                "type": "string",
+                "string": "unsupported"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "task1HigherPriority": {
+                "type": "boolean",
+                "boolean": false
+              }
+            }
+          },
+          {
+            "name": "Zero period is classified without dividing by zero",
+            "inputs": {
+              "algorithm": {
+                "type": "string",
+                "string": "RM"
+              },
+              "c1": {
+                "type": "integer",
+                "integer": 1
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "higherResponse": {
+                "type": "integer",
+                "integer": 0
+              },
+              "iterations": {
+                "type": "integer",
+                "integer": 0
+              },
+              "lowerResponse": {
+                "type": "integer",
+                "integer": 0
+              },
+              "status": {
+                "type": "string",
+                "string": "unsupported"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "task1HigherPriority": {
+                "type": "boolean",
+                "boolean": false
+              }
+            }
+          },
+          {
+            "name": "Unsupported algorithm is not a schedulability verdict",
+            "inputs": {
+              "algorithm": {
+                "type": "string",
+                "string": "EDF"
+              },
+              "c1": {
+                "type": "integer",
+                "integer": 1
+              },
+              "c2": {
+                "type": "integer",
+                "integer": 3
+              },
+              "d1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "d2": {
+                "type": "integer",
+                "integer": 6
+              },
+              "o1": {
+                "type": "integer",
+                "integer": 0
+              },
+              "o2": {
+                "type": "integer",
+                "integer": 0
+              },
+              "t1": {
+                "type": "integer",
+                "integer": 4
+              },
+              "t2": {
+                "type": "integer",
+                "integer": 6
+              }
+            },
+            "expected": {
+              "analysisComplete": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "higherResponse": {
+                "type": "integer",
+                "integer": 0
+              },
+              "iterations": {
+                "type": "integer",
+                "integer": 0
+              },
+              "lowerResponse": {
+                "type": "integer",
+                "integer": 0
+              },
+              "status": {
+                "type": "string",
+                "string": "unsupported"
+              },
+              "supported": {
+                "type": "boolean",
+                "boolean": false
+              },
+              "task1HigherPriority": {
+                "type": "boolean",
+                "boolean": false
+              }
+            }
+          }
+        ]
+      },
+      "digest": "0f4c44aa782e4b4aaac72375c8244abcc6001c8f65b25a28cc5255b6dc9df646"
+    },
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.analysis.periodic-task-scope",
+        "version": "1.0.0",
+        "name": "Constrained periodic task scope",
+        "description": "Checks one synchronous task: offset 0; positive integer C, D and T no greater than 1000000; D \u003c= T. C \u003e D is supported so the analysis can prove a deadline failure.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "c",
+              "type": "integer"
+            },
+            {
+              "name": "d",
+              "type": "integer"
+            },
+            {
+              "name": "t",
+              "type": "integer"
+            },
+            {
+              "name": "o",
+              "type": "integer"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "valid",
+              "type": "boolean"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "cPositive",
+              "op": "less_than",
+              "inputs": {
+                "left": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "right": {
+                  "input": "c"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "id": "cBounded",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "c"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1000000
+                  }
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              }
+            },
+            {
+              "id": "cInRange",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "cPositive",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "cBounded",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              }
+            },
+            {
+              "id": "dPositive",
+              "op": "less_than",
+              "inputs": {
+                "left": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "right": {
+                  "input": "d"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              }
+            },
+            {
+              "id": "dBounded",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "d"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1000000
+                  }
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 200
+              }
+            },
+            {
+              "id": "dInRange",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "dPositive",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "dBounded",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 200
+              }
+            },
+            {
+              "id": "tPositive",
+              "op": "less_than",
+              "inputs": {
+                "left": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                },
+                "right": {
+                  "input": "t"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 200
+              }
+            },
+            {
+              "id": "tBounded",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "t"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 1000000
+                  }
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 200
+              }
+            },
+            {
+              "id": "tInRange",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "tPositive",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "tBounded",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 400
+              }
+            },
+            {
+              "id": "synchronous",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "input": "o"
+                },
+                "right": {
+                  "literal": {
+                    "type": "integer",
+                    "integer": 0
+                  }
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 400
+              }
+            },
+            {
+              "id": "constrained",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "d"
+                },
+                "right": {
+                  "input": "t"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 400
+              }
+            },
+            {
+              "id": "cdValid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "cInRange",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "dInRange",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 400
+              }
+            },
+            {
+              "id": "parametersValid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "cdValid",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "tInRange",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 600
+              }
+            },
+            {
+              "id": "scopeValid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "synchronous",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "constrained",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 600
+              }
+            },
+            {
+              "id": "valid",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "node": "parametersValid",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "scopeValid",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 600
+              }
+            }
+          ],
+          "bindings": {
+            "valid": {
+              "node": "valid",
+              "port": "result"
+            }
+          }
+        }
+      },
+      "digest": "e6f4d4a134fed74f0938b0eb783ef627122e21989d1fd7be96acb2b64189ae30"
+    },
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.analysis.response-time-step",
+        "version": "1.0.0",
+        "name": "Fixed-priority response time step",
+        "description": "One portable recurrence step: Rnext = lowC + ceil(R / highT) * highC. Stop at a fixed point or after crossing lowD. Callers must supply a positive highT and bounded nonnegative arithmetic context.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "value",
+              "type": "integer"
+            },
+            {
+              "name": "highC",
+              "type": "integer"
+            },
+            {
+              "name": "highT",
+              "type": "integer"
+            },
+            {
+              "name": "lowC",
+              "type": "integer"
+            },
+            {
+              "name": "lowD",
+              "type": "integer"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "value",
+              "type": "integer"
+            },
+            {
+              "name": "done",
+              "type": "boolean"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "higherJobs",
+              "op": "ceil_divide",
+              "inputs": {
+                "left": {
+                  "input": "value"
+                },
+                "right": {
+                  "input": "highT"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "id": "interference",
+              "op": "multiply",
+              "inputs": {
+                "left": {
+                  "node": "higherJobs",
+                  "port": "result"
+                },
+                "right": {
+                  "input": "highC"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              }
+            },
+            {
+              "id": "nextResponse",
+              "op": "add",
+              "inputs": {
+                "left": {
+                  "input": "lowC"
+                },
+                "right": {
+                  "node": "interference",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              }
+            },
+            {
+              "id": "stable",
+              "op": "equal",
+              "inputs": {
+                "left": {
+                  "node": "nextResponse",
+                  "port": "result"
+                },
+                "right": {
+                  "input": "value"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              }
+            },
+            {
+              "id": "pastDeadline",
+              "op": "less_than",
+              "inputs": {
+                "left": {
+                  "input": "lowD"
+                },
+                "right": {
+                  "node": "nextResponse",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 200
+              }
+            },
+            {
+              "id": "done",
+              "op": "or",
+              "inputs": {
+                "left": {
+                  "node": "stable",
+                  "port": "result"
+                },
+                "right": {
+                  "node": "pastDeadline",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 200
+              }
+            }
+          ],
+          "bindings": {
+            "done": {
+              "node": "done",
+              "port": "result"
+            },
+            "value": {
+              "node": "nextResponse",
+              "port": "result"
+            }
+          }
+        }
+      },
+      "digest": "68eeaa17e004712a9ecfc9e28e83c4ee39c3769802dadd5fce5f0e3cd593104e"
+    },
+    {
+      "package": {
+        "schemaVersion": 3,
+        "id": "sdl.analysis.response-time-verdict",
+        "version": "1.0.0",
+        "name": "Response time proof classification",
+        "description": "Keeps unsupported input, exhausted iteration budget, a proven deadline failure and a completed schedulability proof distinct. A stopped recurrence is a proof only within the checked task scope.",
+        "author": "SDL Studio contributors",
+        "license": "MIT",
+        "kernel": "composite",
+        "capabilities": [
+          "design",
+          "evaluate"
+        ],
+        "config": {
+          "processingMs": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "capacity": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "memoryMb": {
+            "default": 0,
+            "min": 0,
+            "max": 0
+          },
+          "deduplicate": false
+        },
+        "behavior": {
+          "inputs": [
+            {
+              "name": "supported",
+              "type": "boolean"
+            },
+            {
+              "name": "higherFits",
+              "type": "boolean"
+            },
+            {
+              "name": "completed",
+              "type": "boolean"
+            },
+            {
+              "name": "lowerResponse",
+              "type": "integer"
+            },
+            {
+              "name": "lowD",
+              "type": "integer"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "analysisComplete",
+              "type": "boolean"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "lowerFits",
+              "op": "less_or_equal",
+              "inputs": {
+                "left": {
+                  "input": "lowerResponse"
+                },
+                "right": {
+                  "input": "lowD"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            {
+              "id": "lowerVerdict",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "node": "lowerFits",
+                  "port": "result"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "unschedulable"
+                  }
+                },
+                "trueValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "schedulable"
+                  }
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 0
+              }
+            },
+            {
+              "id": "boundedVerdict",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "input": "completed"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "inconclusive"
+                  }
+                },
+                "trueValue": {
+                  "node": "lowerVerdict",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 680,
+                "y": 0
+              }
+            },
+            {
+              "id": "higherVerdict",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "input": "higherFits"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "unschedulable"
+                  }
+                },
+                "trueValue": {
+                  "node": "boundedVerdict",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 1020,
+                "y": 0
+              }
+            },
+            {
+              "id": "status",
+              "op": "select",
+              "inputs": {
+                "condition": {
+                  "input": "supported"
+                },
+                "falseValue": {
+                  "literal": {
+                    "type": "string",
+                    "string": "unsupported"
+                  }
+                },
+                "trueValue": {
+                  "node": "higherVerdict",
+                  "port": "result"
+                }
+              },
+              "position": {
+                "x": 0,
+                "y": 200
+              }
+            },
+            {
+              "id": "analysisComplete",
+              "op": "and",
+              "inputs": {
+                "left": {
+                  "input": "supported"
+                },
+                "right": {
+                  "input": "completed"
+                }
+              },
+              "position": {
+                "x": 340,
+                "y": 200
+              }
+            }
+          ],
+          "bindings": {
+            "analysisComplete": {
+              "node": "analysisComplete",
+              "port": "result"
+            },
+            "status": {
+              "node": "status",
+              "port": "result"
+            }
+          }
+        }
+      },
+      "digest": "8b4e9515d4b51c27766b573b86ac0b7e738fea282ef0b914fbec03067a82a90c"
+    }
+  ]
+}

@@ -5,7 +5,8 @@ import "fmt"
 // ReserveWork shares the existing experiment budget with an outer pure
 // orchestration step. Failed evaluations retain their reservation.
 func (b *Budget) ReserveWork(operations, invocations int) error {
-	if operations < 0 || invocations < 0 || operations > MaxOperations-b.reserved.operations || invocations > MaxInvocations-b.reserved.invocations {
+	limits := b.effectiveLimits()
+	if operations < 0 || invocations < 0 || operations > limits.Operations-b.reserved.operations || invocations > limits.Invocations-b.reserved.invocations {
 		return fmt.Errorf("%w: global decision work exceeds supported bounds", ErrLimit)
 	}
 	b.reserved.operations += operations

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { authenticatedFetch as fetch } from './auth-client.mjs';
 // Independent state protocol and numerical references. Use a disposable database:
 // catalog entries and complete experiment evidence are intentionally immutable.
 import assert from 'node:assert/strict';

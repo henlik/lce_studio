@@ -1,0 +1,140 @@
+/* SDL Studio chrome. Graph geometry, semantic colours and result states retain
+   their own palettes; no SVG node, wire or port paint is overridden here. */
+:root {
+  --brand-primary: #101f64;
+  --brand-primary-hover: #1b2d8e;
+  --brand-amber: #ffb600;
+  --brand-amber-soft: #ffd36d;
+  --brand-amber-surface: #fff6df;
+  --brand-focus: #c78100;
+  --brand-surface: #eef1fb;
+  --brand-canvas: #f4f6fb;
+  --brand-border: #cdd4ef;
+  --brand-border-strong: #8e9dcc;
+  --brand-ink: #172343;
+  --brand-muted: #62718a;
+  --brand-on-primary-muted: #e0e6ff;
+  --brand-rail: #101949;
+  --brand-rail-hover: #1c2a65;
+  --brand-rail-active: #253577;
+  --brand-rail-text: #d7def4;
+  --brand-rail-muted: #acb9db;
+  --brand-rail-border: #344475;
+  --ink: var(--brand-ink);
+  --muted: var(--brand-muted);
+  --line: var(--brand-border);
+  --teal: var(--brand-primary);
+  --rail: var(--brand-rail);
+}
+
+/* The application root gives these HTML-only overrides precedence over both
+   eagerly loaded and asynchronously loaded Vue scoped chrome styles. */
+:root #app .component-workspace { color: var(--brand-ink); }
+:root #app .component-workspace :is(h2,h3,h4) { color: var(--brand-primary); }
+:root #app .component-workspace :is(.muted,.context-purpose,.journey-notice,.home-intro,.home-last-opened,.card-purpose,.card-last-view,.card-counts,.card-usage,.delete-reason) { color: var(--brand-muted); }
+:root #app .component-workspace :is(.journey-header,.taskbar) { border-color: var(--brand-border); }
+:root #app .component-workspace :is(.component-breadcrumbs button,.home-eyebrow) { color: var(--brand-primary); }
+:root #app .component-workspace :is(.journey-header-actions>button:not(.compact-save),.document-actions>button,.task-actions>button,.workspace-commands>button,.reuse-entry,.owned-data-actions>button,.implementation-choices>button) {
+  background: #fff; color: var(--brand-primary); border-color: var(--brand-border);
+}
+:root #app .component-workspace :is(.journey-header-actions>button:not(.compact-save),.document-actions>button,.task-actions>button,.workspace-commands>button,.reuse-entry,.implementation-choices>button):not(:disabled):hover {
+  background: var(--brand-surface); border-color: var(--brand-border-strong);
+}
+:root #app .component-workspace .document-menu>summary { background: #fff; color: var(--brand-primary); border-color: var(--brand-border); }
+:root #app .component-workspace :is(.document-panel,.workspace-inspector,.new-component-dialog) { color: var(--brand-ink); background: #fff; border-color: var(--brand-border-strong); box-shadow: 0 12px 36px #10194920; }
+:root #app .component-workspace .implementation-start { background: var(--brand-canvas); border-color: var(--brand-border); }
+:root #app .component-workspace .implementation-choices :is(strong,button) { color: var(--brand-primary); }
+:root #app .component-workspace .implementation-choices span { color: var(--brand-muted); }
+:root #app .component-workspace :is(.taskbar nav,.context-strip nav) button { background: transparent; color: var(--brand-primary); border-color: transparent; }
+:root #app .component-workspace .taskbar nav button[aria-current=page] { background: var(--brand-primary); color: #fff; border-color: var(--brand-primary); box-shadow: inset 0 -3px var(--brand-amber); }
+:root #app .component-workspace .context-strip nav button[aria-pressed=true] { background: var(--brand-surface); color: var(--brand-primary); border-color: var(--brand-border-strong); box-shadow: inset 0 -2px var(--brand-amber); }
+:root #app .component-workspace .component-hierarchy { background: #f7f8fd; border-color: var(--brand-border); }
+:root #app .component-workspace :is(.hierarchy-row,.library-definition,.outline-tabs button) { color: var(--brand-primary); }
+:root #app .component-workspace :is(.hierarchy-row,.library-definition).active { background: #e5eafb; color: var(--brand-primary); box-shadow: inset 3px 0 var(--brand-amber); }
+:root #app .component-workspace .outline-tabs button[aria-pressed=true] { background: #e5eafb; color: var(--brand-primary); border-color: var(--brand-border); }
+:root #app .component-workspace .journey-next { background: var(--brand-surface); border-color: var(--brand-border); box-shadow: 0 -4px 18px #10194908; }
+:root #app .component-workspace .journey-next :is(strong,small) { color: var(--brand-primary); }
+:root #app .component-workspace .journey-next span { color: var(--brand-muted); }
+:root #app .component-workspace .journey-next>button { background: var(--brand-primary); color: #fff; border-color: var(--brand-primary); }
+:root #app .component-workspace .journey-guide ol { border-color: var(--brand-border); }
+:root #app .component-workspace .journey-guide button { color: var(--brand-primary); }
+:root #app .component-workspace :is(.verification-overview,.hierarchy-tests,.grouped-issues details) { border-color: var(--brand-border); }
+:root #app .component-workspace :is(.responsibility-review,.available-experiments) button { background: #f8f9fe; color: var(--brand-primary); border-color: var(--brand-border); }
+:root #app .component-workspace :is(.component-lock-notice,.execution-limit) { background: var(--brand-amber-surface); border-color: #e6c975; color: #735000; }
+:root #app .component-workspace .execution-limit h4 { color: #735000; }
+:root #app .component-workspace .new-component-dialog:not(.delete-component-dialog) button[type=submit] { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; }
+:root #app .component-workspace .delete-component-dialog button[type=submit] { background: #b83b32; border-color: #b83b32; color: #fff; }
+
+/* Workspace home: navy actions, amber current-context cues, neutral work cards. */
+:root #app .component-workspace-home .continue-action { background: var(--brand-primary); border-color: var(--brand-primary); }
+:root #app .component-workspace-home .continue-action:not(:disabled):hover { background: var(--brand-primary-hover); }
+:root #app .component-workspace-home .start-action { background: #fff; border-color: var(--brand-border); }
+:root #app .component-workspace-home .start-action :is(strong,svg) { color: var(--brand-primary); }
+:root #app .component-workspace-home .start-action span>span { color: var(--brand-muted); }
+:root #app .component-workspace-home .start-action:not(:disabled):hover { background: var(--brand-surface); border-color: var(--brand-border-strong); }
+:root #app .component-workspace-home .plan-action { background: var(--brand-primary); border-color: var(--brand-primary); }
+:root #app .component-workspace-home .plan-action :is(strong,svg) { color: #fff; }
+:root #app .component-workspace-home .plan-action span>span { color: var(--brand-on-primary-muted); }
+:root #app .component-workspace-home .plan-action:not(:disabled):hover { background: var(--brand-primary-hover); border-color: var(--brand-primary-hover); }
+:root #app .component-workspace-home .work-card { background: #fff; border-color: var(--brand-border); }
+:root #app .component-workspace-home .work-card:hover { border-color: var(--brand-border-strong); box-shadow: 0 3px 14px #1019490c; }
+:root #app .component-workspace-home .current-card { border-color: var(--brand-border-strong); box-shadow: inset 0 3px var(--brand-amber); }
+:root #app .component-workspace-home .card-heading :is(strong,svg) { color: var(--brand-primary); }
+:root #app .component-workspace-home .card-actions { background: #f7f8fd; border-color: var(--brand-border); }
+:root #app .component-workspace-home .card-actions .lock-action { background: #fff; color: var(--brand-primary); border-color: var(--brand-border); }
+:root #app .component-workspace-home .card-actions .lock-action:not(:disabled):hover { background: var(--brand-surface); border-color: var(--brand-border-strong); }
+:root #app .component-workspace-home .delete-reason { background: #f7f8fd; }
+:root #app .component-workspace-home .root-badge { background: var(--brand-surface); color: var(--brand-primary); }
+:root #app .component-workspace-home .locked-badge { background: var(--brand-amber-surface); color: #735000; }
+:root #app .component-workspace-home .protected-badge { background: var(--brand-surface); color: #4c5e91; }
+:root #app .component-workspace-home .component-search { background: #fff; border-color: var(--brand-border); color: var(--brand-muted); }
+:root #app .component-workspace-home .empty-work-list { background: #f8f9fd; border-color: var(--brand-border); color: var(--brand-muted); }
+:root #app .component-workspace-home .empty-work-list :is(h3,button) { color: var(--brand-primary); }
+
+/* Canvas chrome only. SVG port, wire, route, node and annotation paints are
+   intentionally excluded, including exact-record black and error/pass colours. */
+:root #app :is(.component-flow,.component-connections-canvas) { color: var(--brand-ink); background: #fff; border-color: var(--brand-border); }
+:root #app :is(.flow-heading,.connections-heading) { background: #fff; border-color: var(--brand-border); }
+:root #app :is(.flow-heading,.connections-heading) :is(h3,h4) { color: var(--brand-primary); }
+:root #app :is(.flow-heading,.connections-heading) p { color: var(--brand-muted); }
+:root #app .flow-palette { background: #fffffff5; border-color: var(--brand-border); box-shadow: 0 3px 14px #10194912; }
+:root #app :is(.flow-palette,.flow-actions,.flow-fields,.successor-palette,.connections-tools,.connections-prompt,.canvas-context-inspector) button { background: #fff; color: var(--brand-primary); border-color: var(--brand-border); }
+:root #app .flow-palette button>span { color: var(--brand-primary); }
+:root #app .flow-palette button.active { background: var(--brand-surface); border-color: var(--brand-primary); box-shadow: inset 0 -2px var(--brand-amber); }
+:root #app :is(.flow-tool-prompt,.connections-tools,.connections-prompt) { background: var(--brand-surface); color: var(--brand-primary); border-color: var(--brand-border); }
+:root #app :is(.flow-canvas-footer,.component-connections-canvas>footer) { color: var(--brand-muted); background: #fff; border-color: var(--brand-border); }
+:root #app :is(.flow-viewport,.connections-viewport) { background: radial-gradient(#cdd4e4 1px,transparent 1px) 0 0/20px 20px,var(--brand-canvas); }
+:root #app .canvas-controls :is(.icon-button,.canvas-view-button) { color: var(--brand-primary); background: #fff; border-color: var(--brand-border); }
+:root #app .canvas-controls button:not(:disabled):hover { background: var(--brand-surface); border-color: var(--brand-border-strong); }
+:root #app .canvas-controls button[aria-pressed=true] { background: var(--brand-amber-surface); color: var(--brand-primary); border-color: #d8b457; }
+:root #app .canvas-controls .canvas-zoom { color: var(--brand-muted); }
+:root #app .canvas-context-inspector { color: var(--brand-ink); background: #fff; border-color: var(--brand-border-strong); box-shadow: 0 12px 38px #10194924; }
+:root #app .canvas-context-inspector>header { background: var(--brand-surface); color: var(--brand-primary); border-color: var(--brand-border); }
+:root #app .canvas-context-inspector>header button { color: var(--brand-primary); background: transparent; border: 0; }
+
+/* Shared native authoring controls, including asynchronously opened workbenches. */
+:root #app :is(.behavior-workbench,.data-workbench,.state-workbench,.workflow-workbench) { color: var(--brand-ink); }
+:root #app :is(.component-task-toolbar,.studio-ribbon,.data-ribbon) { border-color: var(--brand-border); }
+:root #app :is(.ribbon-navigation,.data-ribbon .ribbon-nav) { background: #f7f8fd; border-color: var(--brand-border); }
+:root #app :is(.ribbon-content,.data-ribbon .ribbon-panel) { background: #fff; border-color: var(--brand-border); }
+:root #app :is(.component-task-toolbar nav,.ribbon-tablist,.ribbon-tabs,.workbench-tabs,.state-tabs,.wf-tabs,.data-tabs) button { color: var(--brand-primary); }
+:root #app :is(.component-task-toolbar nav button[aria-current=page],.ribbon-tablist button[aria-selected=true],.ribbon-tabs button[aria-selected=true],.workbench-tabs button.active,.state-tabs button.active,.wf-tabs button.active,.data-tabs button.active) { background: var(--brand-surface); color: var(--brand-primary); border-color: var(--brand-amber); box-shadow: inset 0 -2px var(--brand-amber); }
+:root #app :is(.behavior-workbench,.data-workbench,.state-workbench,.workflow-workbench) .button.primary { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; }
+:root #app :is(.behavior-workbench,.data-workbench,.state-workbench,.workflow-workbench) .button.primary:not(:disabled):hover { background: var(--brand-primary-hover); border-color: var(--brand-primary-hover); }
+:root #app :is(.behavior-workbench,.data-workbench,.state-workbench,.workflow-workbench) :is(.button.secondary,.button.quiet) { background: #fff; border-color: var(--brand-border); color: var(--brand-primary); }
+:root #app :is(.behavior-workbench,.data-workbench,.state-workbench,.workflow-workbench) :is(.button.secondary,.button.quiet):not(:disabled):hover { background: var(--brand-surface); border-color: var(--brand-border-strong); }
+:root #app :is(.workbench-panel,.data-panel,.state-panel,.wf-panel) { border-color: var(--brand-border); }
+:root #app :is(.workbench-panel-heading,.data-panel,.state-panel,.wf-panel,.document-bar) :is(h2,h3,h4), :root #app :is(.workbench-panel-heading,.document-bar)>strong { color: var(--brand-primary); }
+:root #app :is(.workbench-help,.state-help,.wf-help,.data-workbench .help) { color: var(--brand-muted); }
+
+/* Preserve validation outlines, disabled semantics, green results and red errors. */
+:root #app .component-workspace :is(input,select,textarea):not([aria-invalid=true]):not(.invalid) { border-color: var(--brand-border); color: var(--brand-ink); }
+:root #app .component-workspace :is(input[readonly],textarea[readonly]) { background-color: #f7f8fc; }
+:root #app :is(.component-workspace,.behavior-workbench,.data-workbench,.state-workbench,.workflow-workbench) :is(button,input,select,textarea,summary):focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
+:root #app .component-workspace-home .component-search:focus-within { outline: 2px solid var(--brand-focus); outline-offset: 3px; }
+:root #app .component-workspace button:disabled { cursor: not-allowed; }
+
+@media (max-width: 640px) {
+  :root #app .component-workspace-home .home-heading h2 { line-height: 1.2; }
+  :root #app .component-workspace :is(.journey-header-actions,.canvas-controls,.component-task-toolbar) { min-width: 0; }
+}

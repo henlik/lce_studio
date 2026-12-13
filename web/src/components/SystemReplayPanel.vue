@@ -32,9 +32,9 @@ watch(()=>props.evidence.id,()=>{generation++;result.value=null;history.value=[]
  <section class="replay-panel" :aria-busy="!!busy" aria-label="Saved execution replay verification">
   <h4>Reproduce this execution</h4>
   <p>Replay the saved plan and inputs using their pinned definitions, independently of the current design and catalog. Each verification is saved separately.</p>
-  <div class="replay-actions"><button :disabled="disabled||!!busy" @click="verify">Verify replay</button><button :disabled="disabled||!!busy" @click="loadHistory">Previous verifications</button><span role="status">{{busy}}</span></div>
+  <div class="replay-actions"><button :disabled="disabled||!!busy" @click="verify">Verify replay</button><button data-readonly-action :disabled="disabled||!!busy" @click="loadHistory">Previous verifications</button><span role="status">{{busy}}</span></div>
   <p v-if="error" role="alert" class="replay-error">{{error}}</p>
-  <div v-if="history.length" class="replay-history"><button v-for="item in history" :key="item.id" :disabled="disabled||!!busy" @click="open(item.id)">{{new Date(item.createdAt).toLocaleString()}} · {{label(item.status)}}</button></div>
+  <div v-if="history.length" class="replay-history"><button data-readonly-action v-for="item in history" :key="item.id" :disabled="disabled||!!busy" @click="open(item.id)">{{new Date(item.createdAt).toLocaleString()}} · {{label(item.status)}}</button></div>
   <section v-if="result" class="replay-result" :class="result.status" aria-live="polite">
    <h4>{{label(result.status)}}</h4><p>{{result.message}}</p>
    <p v-if="evidence.report.scenario"><strong>Original scenario: {{!evidence.report.scenario.verified?'unverified (no expectations)':evidence.report.scenario.passed?'expectations passed':'expectations failed'}}.</strong> Reproducing a failed or unverified result does not turn it into a passed scenario.</p>

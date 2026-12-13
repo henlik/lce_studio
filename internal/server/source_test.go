@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-func TestSourceAPIWithoutStorage(t *testing.T) {
-	s := New(nil, "")
+func TestSourceAPIAuthenticated(t *testing.T) {
+	s := testServer(t)
 	w := req(t, s, "GET", "/api/systems/source/example", nil)
 	if w.Code != 200 {
 		t.Fatal(w.Body.String())
@@ -31,8 +31,8 @@ func TestSourceAPIWithoutStorage(t *testing.T) {
 	}
 }
 
-func TestCompleteComponentAPIWithoutStorage(t *testing.T) {
-	s := New(nil, "")
+func TestCompleteComponentAPIAuthenticated(t *testing.T) {
+	s := testServer(t)
 	w := req(t, s, "GET", "/api/systems/source/component-example", nil)
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "Stock reservation acceptance") {
 		t.Fatal(w.Code, w.Body.String())

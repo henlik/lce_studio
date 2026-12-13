@@ -32,7 +32,19 @@ type BehaviorNode struct {
 	Position  Position                   `json:"position"`
 	RecordRef *DataTypeRef               `json:"recordRef,omitempty"`
 	Field     string                     `json:"field,omitempty"`
+	Iteration *BehaviorIteration         `json:"iteration,omitempty"`
 }
+
+// BehaviorIteration repeats a pinned pure step without introducing a cycle into
+// the surrounding dataflow graph. Its finite bound is part of content identity.
+// An omitted mode means "until". Fold steps consume an ordered record collection.
+type BehaviorIteration struct {
+	Mode          string `json:"mode,omitempty"`
+	MaxIterations int    `json:"maxIterations"`
+	Trace         string `json:"trace,omitempty"`
+}
+
+const MaxBehaviorIterations = 64
 
 type Behavior struct {
 	Inputs   []BehaviorPort             `json:"inputs"`

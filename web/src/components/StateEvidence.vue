@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import ExecutionStepper from "./ExecutionStepper.vue";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import type { StateRun } from "../stateTypes";
 import StateValueMap from "./StateValueMap.vue";
+import StateExecutionTimeline from "./StateExecutionTimeline.vue";
 const props = defineProps<{
   record: StateRun;
   stale: boolean;
@@ -25,6 +26,11 @@ const step = computed(
     props.record.result.steps[0],
 );
 const trace = computed(() => step.value?.decision?.events[traceIndex.value]);
+const traceSection = ref<HTMLElement | null>(null);
+function selectTimelineStep(index: number) {
+  selected.value = index;
+  nextTick(() => traceSection.value?.scrollIntoView({ behavior: "smooth", block: "start" }));
+}
 </script>
 <template>
   <section class="state-evidence">
@@ -78,7 +84,7 @@ const trace = computed(() => step.value?.decision?.events[traceIndex.value]);
           </li>
         </ul>
       </div>
-      <button
+      <button data-readonly-action
         class="button secondary"
         :disabled="disabled"
         @click="emit('load-snapshot')"
@@ -93,6 +99,7 @@ const trace = computed(() => step.value?.decision?.events[traceIndex.value]);
         <pre>{{ JSON.stringify(record.scenario, null, 2) }}</pre>
       </details>
     </section>
+    <StateExecutionTimeline :record="record" :selected="selected" :disabled="disabled" @select="selectTimelineStep"/>
     <section class="state-panel">
       <h3>Final owned state</h3>
       <div class="state-result-grid">
@@ -160,12 +167,12 @@ const trace = computed(() => step.value?.decision?.events[traceIndex.value]);
         </article>
       </div>
     </section>
-    <section class="state-panel">
+    <section ref="traceSection" class="state-panel">
       <h3>Ordered transition trace</h3>
       <ExecutionStepper :steps="record.result.steps" :selected="selected" @select="selected = $event" />
       <div class="state-trace-layout">
         <div class="state-step-list">
-          <button
+          <button data-readonly-action
             v-for="item in record.result.steps"
             :key="item.index"
             :class="{ selected: item.index === step?.index }"
@@ -232,8 +239,9 @@ const trace = computed(() => step.value?.decision?.events[traceIndex.value]);
             <summary>
               Pure handler execution · {{ step.decision.operations }} operations
             </summary>
+            <p v-if="step.decision.traceMode === 'calls'" class="state-help">This collection-profile decision retains component calls and iteration summaries. Primitive events are omitted; all executed operations are counted.</p>
             <label class="field"
-              >Decision trace event<select
+              >Decision trace event<select data-readonly-action
                 v-model.number="traceIndex"
                 aria-label="State decision trace event"
               >

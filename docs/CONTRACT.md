@@ -50,7 +50,7 @@ GET /api/runs?projectId=... -> Run[] (can omit events/project in summaries; fron
 GET /api/runs/{id} -> Run
 Errors {error:string,issues?:ValidationIssue[]}. Unknown API paths JSON 404. Body limit 2MiB. Reject unknown model fields via strict JSON decode; exactly one JSON value.
 
-Serve built web/dist from Go with SPA fallback; API paths must not become HTML. Go server localhost default 127.0.0.1:8080 configurable STUDIO_ADDR, DATABASE_URL, STUDIO_WEB_DIR. DATABASE_URL is required. PostgreSQL stores projects and immutable runs as JSON, with TIMESTAMPTZ ordering columns. Startup checks the connection and initializes the schema transactionally; GET /api/health returns 503 if the database cannot be reached within two seconds. This is local single-user software with no built-in authentication; it simulates models rather than executing application source code.
+Serve built web/dist from Go with SPA fallback; API paths must not become HTML. Go server localhost default 127.0.0.1:8080 configurable STUDIO_ADDR, DATABASE_URL, STUDIO_WEB_DIR. DATABASE_URL is required. PostgreSQL stores projects and immutable runs as JSON, with TIMESTAMPTZ ordering columns. Startup checks the connection and initializes the schema transactionally; GET /api/health returns 503 if the database cannot be reached within two seconds. Application APIs require a local account with Admin, Engineer or Viewer permissions; the health and sign-in/setup discovery endpoints remain public. See [authentication and authorization](AUTHENTICATION.md) for cookies, CSRF, role enforcement and recovery. The studio simulates models rather than executing arbitrary application source code.
 
 ## Composite component API
 

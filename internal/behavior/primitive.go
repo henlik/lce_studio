@@ -70,6 +70,31 @@ func primitiveValue(op string, inputs map[string]model.TypedValue) (model.TypedV
 			return model.TypedValue{}, fmt.Errorf("concat result exceeds %d UTF-8 bytes", MaxStringBytes)
 		}
 		return textValue(*left.String + *right.String), nil
+	case "multiply":
+		a, b := *left.Integer, *right.Integer
+		absA, absB := a, b
+		if absA < 0 {
+			absA = -absA
+		}
+		if absB < 0 {
+			absB = -absB
+		}
+		// Operands have already been restricted to ±(2^53−1). Check before
+		// multiplying so an intermediate int64 overflow cannot hide a failure.
+		if absB != 0 && absA > model.MaxBehaviorInteger/absB {
+			return model.TypedValue{}, fmt.Errorf("multiply result exceeds the safe integer range ±%d", model.MaxBehaviorInteger)
+		}
+		return integer(a * b), nil
+	case "divide", "ceil_divide":
+		a, b := *left.Integer, *right.Integer
+		if b == 0 {
+			return model.TypedValue{}, fmt.Errorf("%s divisor must not be zero", op)
+		}
+		value := a / b
+		if op == "ceil_divide" && a%b != 0 && (a > 0) == (b > 0) {
+			value++
+		}
+		return integer(value), nil
 	}
 	return model.TypedValue{}, fmt.Errorf("unsupported primitive %q", op)
 }

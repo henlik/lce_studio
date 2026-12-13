@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { authenticatedFetch as fetch } from './auth-client.mjs';
 // Run against a disposable studio database. Synthetic design/evidence remain.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -228,13 +229,13 @@ console.log('PASS shared owner/broker delivery, rollback isolation, lost acknowl
 
 const m1=await request('/m1-example','POST');
 const m1Plan=await request('/execution/prepare','POST',{design:m1.design});
-assert.equal(m1Plan.plan.engineVersion,'system-dataflow-5');
+assert.equal(m1Plan.plan.engineVersion,'system-dataflow-6');
 assert.equal(m1Plan.providerChecks.length,4);assert.ok(m1Plan.providerChecks.every(c=>c.satisfied&&c.required.length));
 const m1Cases=await request('/m1-scenarios','POST',{design:m1.design});assert.equal(m1Cases.length,6);
 assert.deepEqual(m1Cases,m1.scenarios);
 for(const c of m1Cases){
  const run=await request('/execution/run','POST',{design:m1.design,scenario:c.scenario});
- assert.equal(run.report.engineVersion,'system-scenario-4');assert.equal(run.report.scenario.passed,true,c.name);assert.equal(run.report.claimsEvaluated,false);
+ assert.equal(run.report.engineVersion,'system-scenario-5');assert.equal(run.report.scenario.passed,true,c.name);assert.equal(run.report.claimsEvaluated,false);
  assert.equal(run.report.scenario.workflows.length,1);
  assert.ok(run.report.events.some(e=>e.workflow));
  assert.deepEqual(await request('/executions/'+run.id),run);

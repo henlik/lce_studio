@@ -3,12 +3,16 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import {loginBrowser} from './browser-auth-helper.mjs';
 const base=process.env.STUDIO_URL||'http://127.0.0.1:8080';
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
-page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('favicon'))errors.push(m.text())});
+page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!`${m.location().url} ${m.text()}`.includes('favicon'))errors.push(m.text())});
+async function exportedSource(studio){const pending=page.waitForEvent('download');await studio.getByRole('button',{name:'Export source',exact:true}).click();const file=await pending;return JSON.parse(await fs.readFile(await file.path(),'utf8'));}
+async function savedMarker(userID,marker){await page.waitForFunction(({userID,marker})=>new Promise(resolve=>{const open=indexedDB.open('lce-studio-drafts',2);open.onerror=()=>resolve(false);open.onsuccess=()=>{const db=open.result,tx=db.transaction('drafts'),row=tx.objectStore('drafts').get('user:'+userID+':configuration-project-v1');tx.oncomplete=()=>{resolve(!!row.result?.data.includes(marker));db.close()};tx.onerror=()=>{db.close();resolve(false)}}}),{userID,marker});}
 await fs.mkdir('test-results',{recursive:true});
 try {
+ const signedIn=await loginBrowser(page.context(),base);
  await page.goto(base);await page.getByRole('navigation',{name:'Studio planes and workspaces'}).getByRole('button',{name:'Components',exact:true}).click();
  await page.getByRole('button',{name:/^Component definitions/}).click();await page.getByRole('button',{name:'Configuration language',exact:true}).click();
  const studio=page.locator('.configuration-studio');
@@ -34,7 +38,7 @@ try {
  const draft=await draftReady;const source=JSON.parse(await fs.readFile(await draft.path(),'utf8'));
  const bench='components/Counter/components/Identity/testbench.lce';
  const finishedBench=source.files[bench].replace('scenario = {};','scenario = { inputs = { value = integer(23); }; };').replace('"TODO.expected.observation" = true','"outputs.result.integer" = 23');
- await page.locator('.monaco-editor').click();await page.keyboard.press('Control+a');await page.keyboard.insertText(finishedBench);
+ await page.locator('.monaco-editor').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText(finishedBench);
  await studio.getByRole('button',{name:'Testbench',exact:true}).click();await studio.getByRole('button',{name:'Run component tests',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('.configuration-main .config-success')?.textContent?.includes('1 experiments'));
  await studio.getByRole('button',{name:'Counter',exact:true}).first().click();
@@ -50,13 +54,13 @@ try {
  await studio.getByRole('button',{name:'Forward',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('.active-path')?.textContent?.includes('ticket/component.lce'));
  // Real keyboard editing, per-file undo and draft persistence.
- const editor=page.locator('.monaco-editor');await editor.click();await page.keyboard.press('Control+End');await page.keyboard.type('\n-- browser draft marker');
+ const editor=page.locator('.monaco-editor');await editor.click();await page.keyboard.press(process.platform==='darwin'?'Meta+ArrowDown':'Control+End');await page.keyboard.type('\n-- browser draft marker');
  const downloadReady=page.waitForEvent('download');await studio.getByRole('button',{name:'Export source',exact:true}).click();const download=await downloadReady;const exported=JSON.parse(await fs.readFile(await download.path(),'utf8'));assert.ok(exported.files['reception/components/queue/components/ticket/component.lce'].includes('-- browser draft marker'),'typed spaces and comment must be retained in canonical source');
  await studio.getByRole('button',{name:'Queue management',exact:true}).first().click();await studio.getByRole('button',{name:'Ticket selection',exact:true}).first().click();
  await page.waitForFunction(()=>document.querySelector('.monaco-editor .view-lines')?.textContent?.replace(/\u00a0/g,' ').includes('browser draft marker'));
- await editor.click();await page.keyboard.press('Control+z');
+ await editor.click();await page.keyboard.press('ControlOrMeta+z');
  await page.waitForFunction(()=>!document.querySelector('.monaco-editor .view-lines')?.textContent?.replace(/\u00a0/g,' ').includes('browser draft marker'));
- await page.keyboard.press('Control+f');await page.locator('.monaco-editor .find-widget.visible').waitFor();await page.keyboard.press('Escape');
+ await page.keyboard.press('ControlOrMeta+f');await page.locator('.monaco-editor .find-widget.visible').waitFor();await page.keyboard.press('Escape');
  await studio.getByRole('button',{name:'Testbench',exact:true}).click();await studio.getByRole('button',{name:'Run component tests',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('.configuration-main .config-success')?.textContent?.includes('1 experiments'));
  await studio.getByRole('button',{name:'Run all tests',exact:true}).first().click();
@@ -65,6 +69,23 @@ try {
  assert.equal(await editor.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(24, 35, 47)');
  assert.ok(await page.evaluate(()=>document.fonts.check('14px codicon')));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'desktop horizontal overflow');
+ // Both entry points must share one live editor and its actual IndexedDB owner.
+ const retainedFile=await studio.locator('.active-path').textContent();
+ await editor.click();await page.keyboard.press(process.platform==='darwin'?'Meta+ArrowDown':'Control+End');await page.keyboard.type('\n-- cross-entry first buffer');
+ await savedMarker(signedIn.user.id,'cross-entry first buffer');const firstEntry=await exportedSource(studio);
+ const navigation=page.getByRole('navigation',{name:'Studio planes and workspaces'});
+ const expandSidebar=page.getByRole('button',{name:'Expand main sidebar',exact:true});if(await expandSidebar.isVisible())await expandSidebar.click();
+ await navigation.getByRole('button',{name:'Design',exact:true}).click();
+ await page.getByRole('navigation',{name:'System perspective'}).getByRole('button',{name:'Configuration language',exact:true}).click();
+ assert.equal(await page.locator('.configuration-studio').count(),1,'system and definition entries must not mount competing draft writers');
+ assert.equal(await studio.locator('.active-path').textContent(),retainedFile);assert.deepEqual((await exportedSource(studio)).files,firstEntry.files);
+ await editor.click();await page.keyboard.press(process.platform==='darwin'?'Meta+ArrowDown':'Control+End');await page.keyboard.type('\n-- cross-entry second buffer');
+ await savedMarker(signedIn.user.id,'cross-entry second buffer');const secondEntry=await exportedSource(studio);
+ if(await expandSidebar.isVisible())await expandSidebar.click();const componentsGroup=navigation.getByRole('button',{name:'Components',exact:true});if(await componentsGroup.getAttribute('aria-expanded')!=='true')await componentsGroup.click();
+ await navigation.getByRole('button',{name:/^Component definitions/}).click();
+ await page.getByRole('navigation',{name:'Component definition views'}).getByRole('button',{name:'Configuration language',exact:true}).click();
+ assert.equal(await page.locator('.configuration-studio').count(),1);assert.equal(await studio.locator('.active-path').textContent(),retainedFile);assert.deepEqual((await exportedSource(studio)).files,secondEntry.files);
+ assert.equal((await studio.textContent()).includes('Another tab saved this workspace'),false,'switching entry points must not manufacture an autosave conflict');
  await page.waitForFunction(()=>document.querySelectorAll('.studio-toast').length===0);
  await page.screenshot({path:'test-results/configuration-desktop.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);
@@ -76,5 +97,5 @@ try {
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.screenshot({path:'test-results/configuration-mobile-create.png',fullPage:true});
  await studio.getByRole('button',{name:'Close component creation',exact:true}).click();
- assert.deepEqual(errors,[],'browser/CSP errors');console.log('Browser acceptance passed: component creation, extraction, independent TODO-to-passing testbench, Monaco, nested navigation, per-file undo, find, scoped tests, production CSS and responsive widths.');
+ assert.deepEqual(errors,[],'browser/CSP errors');console.log('Browser acceptance passed: component creation, extraction, independent TODO-to-passing testbench, Monaco, nested navigation, per-file undo, find, scoped tests, shared configuration entry points and IndexedDB persistence, production CSS and responsive widths.');
 }catch(error){console.error('Browser errors:',errors);console.error('Editor text:',await page.locator('.monaco-editor .view-lines').textContent().catch(()=>''));await page.screenshot({path:'test-results/configuration-failure.png',fullPage:true}).catch(()=>{});throw error}finally{await browser.close()}

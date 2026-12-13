@@ -1,0 +1,842 @@
+{
+  "asynchronous/arbitrary/taskset-0": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/arbitrary/taskset-1": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/arbitrary/taskset-2": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/arbitrary/taskset-3": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/arbitrary/taskset-4": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 88
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/arbitrary/taskset-5": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/arbitrary/taskset-6": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/arbitrary/taskset-7": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/arbitrary/taskset-8": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/arbitrary/taskset-9": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/constrained/taskset-0": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/constrained/taskset-1": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/constrained/taskset-2": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 45
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/constrained/taskset-3": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 59
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/constrained/taskset-4": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/constrained/taskset-5": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/constrained/taskset-6": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 77
+    },
+    "DM": {
+      "schedulable": false,
+      "firstMiss": 77
+    },
+    "EDF": {
+      "schedulable": false,
+      "firstMiss": 158
+    }
+  },
+  "asynchronous/constrained/taskset-7": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/constrained/taskset-8": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/constrained/taskset-9": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/implicit/taskset-0": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/implicit/taskset-1": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/implicit/taskset-2": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/implicit/taskset-3": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/implicit/taskset-4": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/implicit/taskset-5": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/implicit/taskset-6": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/implicit/taskset-7": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/implicit/taskset-8": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "asynchronous/implicit/taskset-9": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/arbitrary/taskset-0": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 5
+    },
+    "DM": {
+      "schedulable": false,
+      "firstMiss": 5
+    },
+    "EDF": {
+      "schedulable": false,
+      "firstMiss": 5
+    }
+  },
+  "synchronous/arbitrary/taskset-1": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/arbitrary/taskset-2": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/arbitrary/taskset-3": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 2
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/arbitrary/taskset-4": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 9
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/arbitrary/taskset-5": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/arbitrary/taskset-6": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 2
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/arbitrary/taskset-7": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/arbitrary/taskset-8": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/arbitrary/taskset-9": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/constrained/taskset-0": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 19
+    },
+    "DM": {
+      "schedulable": false,
+      "firstMiss": 19
+    },
+    "EDF": {
+      "schedulable": false,
+      "firstMiss": 19
+    }
+  },
+  "synchronous/constrained/taskset-1": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 9
+    },
+    "DM": {
+      "schedulable": false,
+      "firstMiss": 16
+    },
+    "EDF": {
+      "schedulable": false,
+      "firstMiss": 16
+    }
+  },
+  "synchronous/constrained/taskset-2": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 5
+    },
+    "DM": {
+      "schedulable": false,
+      "firstMiss": 5
+    },
+    "EDF": {
+      "schedulable": false,
+      "firstMiss": 5
+    }
+  },
+  "synchronous/constrained/taskset-3": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/constrained/taskset-4": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 10
+    },
+    "DM": {
+      "schedulable": false,
+      "firstMiss": 10
+    },
+    "EDF": {
+      "schedulable": false,
+      "firstMiss": 10
+    }
+  },
+  "synchronous/constrained/taskset-5": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/constrained/taskset-6": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 13
+    },
+    "DM": {
+      "schedulable": false,
+      "firstMiss": 14
+    },
+    "EDF": {
+      "schedulable": false,
+      "firstMiss": 14
+    }
+  },
+  "synchronous/constrained/taskset-7": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 3
+    },
+    "DM": {
+      "schedulable": false,
+      "firstMiss": 3
+    },
+    "EDF": {
+      "schedulable": false,
+      "firstMiss": 3
+    }
+  },
+  "synchronous/constrained/taskset-8": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 6
+    },
+    "DM": {
+      "schedulable": false,
+      "firstMiss": 10
+    },
+    "EDF": {
+      "schedulable": false,
+      "firstMiss": 10
+    }
+  },
+  "synchronous/constrained/taskset-9": {
+    "RM": {
+      "schedulable": false,
+      "firstMiss": 11
+    },
+    "DM": {
+      "schedulable": false,
+      "firstMiss": 11
+    },
+    "EDF": {
+      "schedulable": false,
+      "firstMiss": 11
+    }
+  },
+  "synchronous/implicit/taskset-0": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/implicit/taskset-1": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/implicit/taskset-2": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/implicit/taskset-3": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/implicit/taskset-4": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/implicit/taskset-5": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/implicit/taskset-6": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/implicit/taskset-7": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/implicit/taskset-8": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  },
+  "synchronous/implicit/taskset-9": {
+    "RM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "DM": {
+      "schedulable": true,
+      "firstMiss": 0
+    },
+    "EDF": {
+      "schedulable": true,
+      "firstMiss": 0
+    }
+  }
+}

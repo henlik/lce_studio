@@ -15,19 +15,19 @@ watch(()=>props.activeChain,chain=>{if(chain.includes(props.artifact.symbol))exp
  <div v-if="matchesComponent(compilation,artifact,query)" class="component-tree-node">
   <div class="tree-component" :class="{selected:active===artifact.symbol}">
    <button class="tree-toggle" :aria-label="(expanded?'Collapse ':'Expand ')+(artifact.body.name||artifact.id)" :aria-expanded="expanded||!!query" @click="expanded=!expanded"><ChevronRight :size="14" :class="{expanded:expanded||query}"/></button>
-   <button class="tree-name" :title="artifact.id+' @ '+artifact.version" @click="emit('open',artifact.symbol,chain)"><Folder :size="15"/><span>{{artifact.body.name||artifact.id}}</span><Link2 v-if="shared" :size="13" aria-label="Shared component"/></button>
+   <button data-readonly-action class="tree-name" :title="artifact.id+' @ '+artifact.version" @click="emit('open',artifact.symbol,chain)"><Folder :size="15"/><span>{{artifact.body.name||artifact.id}}</span><Link2 v-if="shared" :size="13" aria-label="Shared component"/></button>
   </div>
   <div v-if="(expanded||query)&&!recursive" class="tree-contents">
    <small class="tree-kind">{{artifact.body.designLevel||artifact.kind}} · {{artifact.version}}{{shared?' · shared reference':''}}</small>
-   <button class="tree-file" @click="emit('open',artifact.symbol,chain,artifact.origin)"><FileCode2 :size="14"/>Source</button>
-   <button v-for="t in tests" :key="t.name" class="tree-file" :title="t.origin.file" @click="emit('open',artifact.symbol,chain,t.origin)"><FlaskConical :size="14"/><span>Testbench · {{t.name.split('.').at(-1)}}</span></button>
+   <button data-readonly-action class="tree-file" @click="emit('open',artifact.symbol,chain,artifact.origin)"><FileCode2 :size="14"/>Source</button>
+   <button data-readonly-action v-for="t in tests" :key="t.name" class="tree-file" :title="t.origin.file" @click="emit('open',artifact.symbol,chain,t.origin)"><FlaskConical :size="14"/><span>Testbench · {{t.name.split('.').at(-1)}}</span></button>
    <button v-if="!tests.length&&artifact.kind!=='definition'" class="tree-file untested" @click="emit('create',artifact.symbol,chain)"><FlaskConical :size="14"/>No tests yet · Add testbench</button>
    <small v-else-if="!tests.length" class="tree-kind">Test the executable aspects below.</small>
    <small v-if="children.some(c=>c.relation==='subcomponent')" class="tree-group">Subcomponents</small>
    <ConfigurationTreeNode v-for="child in children.filter(c=>c.relation==='subcomponent')" :key="child.artifact.symbol" :artifact="child.artifact" :compilation="compilation" :chain="[...chain,child.artifact.symbol]" :active="active" :active-chain="activeChain" :query="query" @open="(s,c,p)=>emit('open',s,c,p)" @create="(s,c)=>emit('create',s,c)"/>
    <small v-if="children.some(c=>c.relation==='aspect')" class="tree-group">Aspects</small>
    <ConfigurationTreeNode v-for="child in children.filter(c=>c.relation==='aspect')" :key="child.artifact.symbol" :artifact="child.artifact" :compilation="compilation" :chain="[...chain,child.artifact.symbol]" :active="active" :active-chain="activeChain" :query="query" @open="(s,c,p)=>emit('open',s,c,p)" @create="(s,c)=>emit('create',s,c)"/>
-   <details v-if="primitives.length" class="tree-primitives"><summary>Engine primitives ({{primitives.length}})</summary><button v-for="p in primitives" :key="p.id" class="tree-file" :title="'Built-in operation configured in this source'" @click="emit('open',artifact.symbol,chain,artifact.origin)"><Box :size="13"/>{{p.id}} · {{p.op}}</button><small>Built-in semantics; tested through this component.</small></details>
+   <details v-if="primitives.length" class="tree-primitives"><summary>Engine primitives ({{primitives.length}})</summary><button data-readonly-action v-for="p in primitives" :key="p.id" class="tree-file" :title="'Built-in operation configured in this source'" @click="emit('open',artifact.symbol,chain,artifact.origin)"><Box :size="13"/>{{p.id}} · {{p.op}}</button><small>Built-in semantics; tested through this component.</small></details>
   </div>
   <small v-if="recursive" class="tree-kind">Reference to an ancestor; open its source above.</small>
  </div>

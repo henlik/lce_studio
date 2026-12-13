@@ -43,6 +43,7 @@ func TestStudioMaintenanceHTTP(t *testing.T) {
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Origin", "https://attacker.invalid")
 	w = httptest.NewRecorder()
+	attachTestAuth(s, r)
 	s.ServeHTTP(w, r)
 	if w.Code != 403 {
 		t.Fatal("cross origin reset", w.Code)
@@ -58,6 +59,7 @@ func TestStudioMaintenanceHTTP(t *testing.T) {
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("X-Studio-Epoch", state.Epoch)
 	w = httptest.NewRecorder()
+	attachTestAuth(s, r)
 	s.ServeHTTP(w, r)
 	if w.Code != 409 {
 		t.Fatal("old tab repopulated reset", w.Code, w.Body)
